@@ -6,7 +6,7 @@ import cars from "../src/data/cars.json" with { type: "json" };
 test("Проверка версии и границ рабочего дня", () => {
   assert.ok(valid(initial()));
   for (const patch of [
-    { schemaVersion: 2 },
+    { schemaVersion: 3 },
     { day: 31 },
     { minute: 1261 },
     { minute: 539 },
@@ -34,9 +34,13 @@ test("Совместные фильтры и граничные значения
 });
 test("Восстановление, переключение избранного и сброс", (t) => {
   let raw = "{";
+  let meta = null;
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true,
-    value: { getItem: () => raw, setItem: (_, s) => (raw = s) },
+    value: {
+      getItem: (k) => (k === "nebit.meta" ? meta : raw),
+      setItem: (k, s) => (k === "nebit.meta" ? (meta = s) : (raw = s)),
+    },
   });
   t.after(() => delete globalThis.localStorage);
   let warning;

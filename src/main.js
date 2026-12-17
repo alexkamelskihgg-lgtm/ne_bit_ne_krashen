@@ -1,5 +1,7 @@
 import "./style.css";
-import cars from "./data/cars.json";
+import { chats, splash, notify, trophies } from "./ui/chat.js";
+import "./chat.css";
+import catalog from "./data/cars.json";
 import { createStore } from "./core/state.js";
 import { selectCars } from "./systems/market.js";
 import {
@@ -13,13 +15,15 @@ import {
 } from "./ui/views.js";
 
 const $ = (q) => document.querySelector(q);
-const store = createStore((text) => ($("#notice").textContent = text));
-const brands = [...new Set(cars.map((c) => c.brand))].sort();
+const store = createStore((text) => ($("#notice").textContent = text), notify);
+const listings = () =>
+  catalog.map((c) => ({ ...c, price: store.state.prices[c.id] ?? c.price }));
+const brands = [...new Set(catalog.map((c) => c.brand))].sort();
 let filters = { starred: false, sort: "" };
 
 function results() {
   const favorites = store.state.favorites;
-  const all = selectCars(cars, { ...filters, starred: false }, favorites);
+  const all = selectCars(listings(), { ...filters, starred: false }, favorites);
   const saved = all.filter((c) => favorites.includes(c.id));
   for (const [tab, list] of [
     ["all", all],
@@ -60,9 +64,27 @@ function showMarket() {
   };
   results();
 }
-function render() {
+function badge() {
+  const count = Object.values(store.state.chats).reduce(
+    (n, c) => n + c.unread,
+    0,
+  );
+  const nav = $('nav [href="#chats"]');
+  nav.querySelector("i")?.remove();
+  if (count) nav.insertAdjacentHTML("beforeend", "<i>" + count + "</i>");
+}
+function render(navigation = false) {
   const [route, id] = location.hash.slice(1).split("/");
   const page = Object.hasOwn(sections, route) ? route : "market";
+  const car = listings().find((c) => c.id === id);
+  const locked = !!(store.state.intro || store.state.ending);
+  document.body.classList.toggle("locked", locked);
+  if (!locked) {
+    if (page === "chats" && car) store.dispatch("contact", id);
+    if (page === "chats" && store.state.chats[id]?.unread)
+      store.dispatch("read", id);
+    if (page === "market" && car && navigation) store.dispatch("open", id);
+  }
   const s = store.state;
   $("header").innerHTML = header(s);
   $("nav").innerHTML = Object.entries(sections)
@@ -71,8 +93,15 @@ function render() {
         `<a href="#${key}" ${key === page ? 'aria-current="page"' : ""}>${icon(symbol)}${name}</a>`,
     )
     .join("");
-  const car = cars.find((c) => c.id === id);
-  if (page !== "market") $("main").innerHTML = other(page, s);
+  badge();
+  if (locked) $("main").innerHTML = splash(s);
+  else if (page === "chats") {
+    $("main").innerHTML = chats(s, id);
+    const log = $(".history");
+    if (log) log.scrollTop = log.scrollHeight;
+  } else if (page !== "market")
+    $("main").innerHTML =
+      other(page, s) + (page === "profile" ? trophies(store.meta) : "");
   else if (car) $("main").innerHTML = detail(car, s.favorites.includes(id));
   else showMarket();
   document.title = $("h1").textContent + " — небит.ру";
@@ -80,6 +109,17 @@ function render() {
 $("main").onclick = (e) => {
   const button = e.target.closest("button");
   if (!button) return;
+  if (button.id === "start") {
+    store.dispatch("start");
+    location.hash = "chats/alex";
+    render();
+    return;
+  }
+  if (button.dataset.reply) {
+    store.dispatch("reply", button.dataset.chat, button.dataset.reply);
+    render();
+    return;
+  }
   const { id, tab } = button.dataset;
   if (tab) {
     filters.starred = tab === "saved";
@@ -92,16 +132,28 @@ $("main").onclick = (e) => {
     $("[data-id=" + id + "]")?.focus({ preventScroll: true });
   }
   if (
-    button.id === "reset" &&
-    confirm("Сбросить прогресс и очистить избранное?")
+    button.id === "restart" ||
+    (button.id === "reset" &&
+      confirm("Сбросить прогресс и очистить избранное?"))
   ) {
     store.reset();
     filters = { starred: false, sort: "" };
     location.hash = "market";
+    render();
   }
 };
 window.onhashchange = () => {
-  render();
+  render(true);
   window.scrollTo(0, 0);
 };
-render();
+render(true);
+function deliver() {
+  const s = store.state;
+  if (!s.ending && Object.values(s.chats).some((c) => c.pending.length)) {
+    store.dispatch("tick");
+    if (location.hash.startsWith("#chats") || store.state.ending) render();
+    else badge();
+  }
+  setTimeout(deliver, 550 + Math.random() * 350);
+}
+setTimeout(deliver, 650);

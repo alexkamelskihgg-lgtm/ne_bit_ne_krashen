@@ -1,0 +1,82 @@
+import story from "../data/story.json";
+import cars from "../data/cars.json";
+import game from "../data/game.json";
+import { options } from "../systems/story.js";
+import { icon, photo } from "./views.js";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  MessageCircle,
+  LockKeyhole,
+  FileText,
+} from "lucide";
+const car = (id) => cars.find((c) => c.id === id);
+const name = (id) => story.names[id] || car(id).seller;
+const face = (id) =>
+  `<span class="face ${car(id) ? "seller" : "friend"}">${name(id)[0]}</span>`;
+const time = (m) =>
+  [Math.floor(m.minute / 60), m.minute % 60]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+const escape = (t) =>
+  String(t)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+export function splash(s) {
+  const data = story.endings[s.ending];
+  const i = story.intro;
+  return `<section class="splash">${data ? `<b>СЕКРЕТНАЯ КОНЦОВКА №${s.ending}</b><h1>«${data.title}»</h1><p>${data.description}</p><div class="summary">Итоговый капитал: ${s.cash.toLocaleString("ru-RU")} ₽<br>${data.stats.join("<br>")}</div><p>${data.quote}</p><button class="primary" id="restart">Начать новую кампанию</button>` : `<b>${i.place}</b><h1>${i.title}</h1>${i.lines.map((l) => "<p>" + l + "</p>").join("")}<button class="primary" id="start">${icon(MessageCircle)} Открыть сообщения</button>`}</section>`;
+}
+export function trophies(meta) {
+  return `<section><h2>Достижения · ${meta.achievements.length} из ${story.achievements.length}</h2>${story.achievements
+    .map((a) => {
+      const got = meta.achievements.includes(a.id);
+      return `<div class="award">${got ? a.icon : icon(LockKeyhole)}<div>${!got && a.secret ? "Секретное достижение" : "<b>" + a.title + "</b><p>" + a.description + "</p>"}</div></div>`;
+    })
+    .join("")}<h2>Открытые концовки</h2>${
+    Object.entries(story.endings)
+      .filter(([id]) => meta.endings.includes(id))
+      .map(([, entry]) => entry.title)
+      .filter(Boolean)
+      .join(", ") || "Пока нет"
+  }</section>`;
+}
+function message(m) {
+  const attachment = car(m.photo);
+  return `<div class="bubble ${m.out ? "out" : ""}">${escape(m.text)}${attachment ? photo(attachment) : ""}${m.document ? `<details><summary>${icon(FileText)} Документ</summary>${escape(m.document)}</details>` : ""}${m.link === "market" || car(m.link) ? `<a href="#market${car(m.link) ? "/" + m.link : ""}">Открыть ${icon(ArrowUpRight)}</a>` : ""}<time title="День ${m.day}">${time(m)}</time></div>`;
+}
+function thread(s, id) {
+  const c = s.chats[id],
+    auto = car(id);
+  const choices = options(s, id);
+  const charge = auto && c.paidDay !== s.day;
+  const blocked = charge && s.minute + 15 > game.end;
+  return `<div class="thread"><div class="person"><a aria-label="Все чаты" href="#chats">${icon(ArrowLeft)}</a>${face(id)}<div><b>${name(id)}</b>${auto ? `<a href="#market/${id}">${auto.brand} ${auto.model} · ${(s.prices[id] ?? auto.price).toLocaleString("ru-RU")} ₽</a>` : ""}</div></div>
+<div class="history" role="log">${c.history.map(message).join("")}${c.pending.length ? "<p>Печатает…</p>" : ""}</div>
+${c.pending.length ? "" : `<div class="choices">${choices.length ? (blocked ? "Недостаточно времени до конца дня." : (charge ? "<p>Первый вопрос займёт 15 минут</p>" : "") + choices.map((o) => `<button data-reply="${o.id}" data-chat="${id}">${o.text}</button>`).join("")) : "Разговор завершён"}</div>`}</div>`;
+}
+export function chats(s, id) {
+  const active = Object.hasOwn(s.chats, id);
+  const list = Object.entries(s.chats)
+    .sort((a, b) => b[1].order - a[1].order)
+    .map(([key, c]) => {
+      const last = c.history.at(-1);
+      return `<a class="contact ${key === id ? "active" : ""}" href="#chats/${key}">${face(key)}<div><b>${name(key)}</b><p>${c.pending.length ? "Печатает…" : (last?.out ? "Вы: " : "") + escape(last?.text ?? "")}</p></div><div>${last ? time(last) : ""}${c.unread ? `<i>${c.unread}</i>` : ""}</div></a>`;
+    })
+    .join("");
+  return `<h1>Чаты</h1><section class="messenger ${active ? "opened" : ""}"><div class="contacts">${list}</div>${active ? thread(s, id) : "<p>Выберите переписку</p>"}</section>`;
+}
+let timer;
+export function notify(a) {
+  let toast = document.querySelector(".toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.className = "toast";
+    toast.role = "status";
+    document.body.append(toast);
+  }
+  toast.textContent = a.icon + " Достижение получено · " + a.title;
+  clearTimeout(timer);
+  timer = setTimeout(() => toast.remove(), 3600);
+}

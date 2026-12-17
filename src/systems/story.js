@@ -1,0 +1,171 @@
+import nodes from "../data/dialogues.json" with { type: "json" };
+import story from "../data/story.json" with { type: "json" };
+import game from "../data/game.json" with { type: "json" };
+import cars from "../data/cars.json" with { type: "json" };
+
+export function matches(s, when = {}) {
+  const checks = {
+    day: (v) => s.day === v,
+    minute: (v) => s.minute >= v,
+    before: (v) => s.minute < v,
+    cash: (v) => s.cash >= v,
+    answer: (v) => s.answers.includes(v),
+    anyAnswer: (v) => v.some((a) => s.answers.includes(a)),
+    defect: (v) => s.defects.includes(v),
+    event: (v) => s.events.includes(v),
+    flag: (v) => s.flags.includes(v),
+    action: (v) => s.actions.includes(v),
+    evidence: (v) => s.evidence.includes(v),
+    ending: (v) => s.ending === v,
+    notOwned: (v) => !s.garage.includes(v),
+  };
+  return Object.entries(when).every(([key, v]) => checks[key]?.(v));
+}
+
+function add(list, item) {
+  if (item && !list.includes(item)) list.push(item);
+}
+function effects(s, e = {}, who) {
+  for (const key of ["flag", "action", "evidence"])
+    add(s[key === "evidence" ? key : key + "s"], e[key]);
+  if (e.attitude) s.chats[who].attitude += e.attitude;
+  if (e.price !== undefined) s.prices[who] = e.price;
+  if (e.ending) s.ending = e.ending;
+  if (e.start) enter(s, e.start, e.delay);
+  if (e.trigger) emit(s, e.trigger);
+}
+
+export function emit(s, action, rules = story.events) {
+  for (const rule of rules) {
+    if (s.ending || (!rule.repeat && s.events.includes(rule.id))) continue;
+    if ((!rule.on || rule.on === action) && matches(s, rule.when)) {
+      add(s.events, rule.id);
+      effects(s, rule.effects, rule.who);
+    }
+  }
+}
+function record(s, chat, item, out = false) {
+  chat.history.push({ ...item, out, day: s.day, minute: s.minute });
+  chat.order = ++s.serial;
+  if (!out) chat.unread++;
+}
+function enter(s, id, delay = 0) {
+  const node = nodes[id];
+  const chat = (s.chats[node.who] ??= {
+    history: [],
+    pending: [],
+    unread: 0,
+    order: 0,
+    attitude: 0,
+  });
+  chat.closed = false;
+  chat.node = id;
+  chat.delay = delay;
+  chat.pending.push(
+    ...node.messages.map((m) => (typeof m === "string" ? { text: m } : m)),
+  );
+  effects(s, node.effects, node.who);
+  emit(s, "node:" + id);
+}
+// Only presentation advances on a real-time tick. The queue survives reloads.
+function deliver(s) {
+  for (const chat of Object.values(s.chats)) {
+    if (!chat.pending.length) continue;
+    if (chat.delay > 0) {
+      chat.delay--;
+      continue;
+    }
+    record(s, chat, chat.pending.shift());
+    const next = nodes[chat.node].then;
+    if (!chat.pending.length && next) enter(s, next);
+  }
+}
+export function options(s, who) {
+  const chat = s.chats[who];
+  if (!chat || chat.closed || chat.pending.length || s.ending) return [];
+  const node = nodes[chat.node];
+  return (nodes[node.menu]?.options ?? node.options ?? []).filter(
+    (o) =>
+      (o.repeat || !s.answers.includes(who + ":" + o.id)) && matches(s, o.when),
+  );
+}
+const seller = (id) => cars.some((c) => c.id === id);
+export function advance(s, amount) {
+  if (!Number.isInteger(amount) || amount <= 0 || s.minute + amount > game.end)
+    return false;
+  s.minute += amount;
+  emit(s, "clock");
+  return true;
+}
+function reply(s, who, id) {
+  const option = options(s, who).find((o) => o.id === id);
+  if (!option) return false;
+  const chat = s.chats[who];
+  if (seller(who) && chat.paidDay !== s.day) {
+    if (!advance(s, 15)) return false;
+    chat.paidDay = s.day;
+  }
+  const { text, photo, link, document } = option;
+  record(s, chat, { text, photo, link, document }, true);
+  add(s.answers, who + ":" + id);
+  effects(s, option.effects, who);
+  if (option.next) enter(s, option.next);
+  else chat.closed = true;
+  emit(s, "reply:" + who + ":" + id);
+  return true;
+}
+
+export function act(s, type, id, value) {
+  if (s.ending) return false;
+  switch (type) {
+    case "start":
+      if (!s.intro) return false;
+      s.intro = false;
+      emit(s, "start");
+      deliver(s);
+      break;
+    case "tick":
+      deliver(s);
+      break;
+    case "read":
+      if (!Object.hasOwn(s.chats, id)) return false;
+      s.chats[id].unread = 0;
+      break;
+    case "contact":
+      if (!seller(id) || s.chats[id]) return false;
+      enter(s, id + ".start");
+      emit(s, "seller");
+      break;
+    case "reply":
+      return reply(s, id, value);
+    case "open":
+      emit(s, "open:" + id);
+      break;
+    case "toggle":
+      if (!seller(id)) return false;
+      if (s.favorites.includes(id))
+        s.favorites = s.favorites.filter((v) => v !== id);
+      else {
+        s.favorites.push(id);
+        emit(s, "favorite:" + id);
+      }
+      break;
+    case "nextDay":
+      if (s.day >= game.days) return false;
+      s.day++;
+      s.minute = game.start;
+      emit(s, "day");
+      break;
+    default:
+      return false;
+  }
+  return true;
+}
+export function awards(s, meta) {
+  add(meta.endings, s.ending);
+  const fresh = story.achievements.filter(
+    (a) => !meta.achievements.includes(a.id) && matches(s, a.when),
+  );
+  for (const a of fresh) meta.achievements.push(a.id);
+  return fresh;
+}

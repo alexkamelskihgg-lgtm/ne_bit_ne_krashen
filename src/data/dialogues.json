@@ -1,0 +1,833 @@
+{
+  "alex.start": {
+    "who": "alex",
+    "messages": [
+      "Шо ты голова",
+      "С возвращением с атомной каторги",
+      "Короче",
+      "У меня есть бизнес идея"
+    ],
+    "options": [
+      {
+        "id": "diploma",
+        "text": "Опять дипломы хуячить?",
+        "next": "alex.study"
+      },
+      {
+        "id": "listen",
+        "text": "Слушаю внематочно",
+        "next": "alex.listen"
+      },
+      {
+        "id": "later",
+        "text": "Алексей, давай не сегодня",
+        "next": "alex.later"
+      }
+    ]
+  },
+  "alex.study": {
+    "who": "alex",
+    "messages": ["С дипломами завязал. На этой неделе."],
+    "options": [],
+    "then": "alex.pitch"
+  },
+  "alex.listen": {
+    "who": "alex",
+    "messages": ["Прошу внимания, уважаемый инвестор"],
+    "options": [],
+    "then": "alex.pitch"
+  },
+  "alex.later": {
+    "who": "alex",
+    "messages": ["Ладно, в двух словах. Потом отоспишься."],
+    "options": [],
+    "then": "alex.pitch"
+  },
+  "alex.pitch": {
+    "who": "alex",
+    "messages": [
+      "Помнишь, во сколько нам чуть не обошёлся ремонт Фокуса?",
+      "Давай сами искать машины. Ты смотришь технику, я торгуюсь.",
+      "Берём по уму, приводим в порядок и перепродаём. Вот, глянь",
+      {
+        "text": "небит.ру · Авторынок",
+        "link": "market"
+      }
+    ],
+    "options": [
+      {
+        "id": "yes",
+        "text": "С ап бизнес. Я в деле",
+        "next": "alex.yes",
+        "effects": {
+          "flag": "partner"
+        }
+      },
+      {
+        "id": "doubt",
+        "text": "А если опять как с Фокусом?",
+        "next": "alex.doubt"
+      },
+      {
+        "id": "no",
+        "text": "Нет, я пас. Копил не для этого",
+        "next": "alex.no"
+      }
+    ]
+  },
+  "alex.doubt": {
+    "who": "alex",
+    "messages": [
+      "Тогда остаёмся при деньгах. Проверяем до покупки, а не после.",
+      "Начнём с одной. Если что-то смущает, уходим. Посмотрим?"
+    ],
+    "options": [],
+    "menu": "alex.pitch"
+  },
+  "alex.yes": {
+    "who": "alex",
+    "messages": [
+      "Кайфура",
+      "Скидывай, что найдёшь. Только с утра пораньше ничего не покупай без меня."
+    ],
+    "options": [
+      {
+        "id": "share",
+        "text": "Смотри, Toyota Sera",
+        "next": "alex.share",
+        "link": "sera"
+      },
+      {
+        "id": "picture",
+        "text": "Вот как она выглядит",
+        "next": "alex.picture",
+        "photo": "sera",
+        "when": {
+          "answer": "alex:share"
+        }
+      },
+      {
+        "id": "papers",
+        "text": "Вот что прислали по Королле",
+        "next": "alex.papers",
+        "document": "Заказ-наряд · ТО при 245 000 км. Рекомендована замена задних стоек.",
+        "when": {
+          "evidence": "corolla-service"
+        }
+      }
+    ]
+  },
+  "alex.no": {
+    "who": "alex",
+    "messages": ["Понял, не давлю. Если что, ссылку оставлю."],
+    "options": []
+  },
+  "alex.retry": {
+    "who": "alex",
+    "messages": [
+      "А если вообще без вложений пока? Просто выберем одну и съездим посмотреть. Ты со мной?"
+    ],
+    "options": [
+      {
+        "id": "again",
+        "text": "Ладно, посмотрим",
+        "next": "alex.yes",
+        "effects": {
+          "flag": "partner"
+        }
+      },
+      {
+        "id": "decline",
+        "text": "Нет, Алексей. Точно без меня",
+        "next": "alex.rest"
+      }
+    ]
+  },
+  "alex.rest": {
+    "who": "alex",
+    "messages": [
+      "Принято. И чем займётся человек с таким количеством свободного времени?"
+    ],
+    "options": [
+      {
+        "id": "dota",
+        "text": "Пойти играть в Доту",
+        "next": "alex.done"
+      },
+      {
+        "id": "sleep",
+        "text": "Пойду высплюсь",
+        "next": "alex.done"
+      }
+    ]
+  },
+  "alex.done": {
+    "who": "alex",
+    "messages": ["Хорошего отдыха, голова"],
+    "options": []
+  },
+  "katya.start": {
+    "who": "katya",
+    "messages": [
+      "Ну как тебе дома? Уже придумал, что будешь делать дальше?",
+      "Машину всё ещё хочешь взять?"
+    ],
+    "options": [
+      {
+        "id": "idea",
+        "text": "Алексосий предлагает машины перепродавать",
+        "next": "katya.idea",
+        "when": {
+          "event": "proposal"
+        }
+      },
+      {
+        "id": "unsure",
+        "text": "Пока не определился",
+        "next": "katya.wait"
+      },
+      {
+        "id": "save",
+        "text": "Решил сохранить накопления. Машина подождёт",
+        "next": "katya.save"
+      }
+    ]
+  },
+  "katya.idea": {
+    "who": "katya",
+    "messages": [
+      "Вот это поворот. Ты же сам перекупов терпеть не мог 😄",
+      "Только не спешите. Давай вместе посмотрим, что выберете."
+    ],
+    "options": []
+  },
+  "katya.wait": {
+    "who": "katya",
+    "messages": ["И правильно. Сначала хоть чемодан разбери."],
+    "options": [],
+    "menu": "katya.start"
+  },
+  "katya.save": {
+    "who": "katya",
+    "messages": ["Звучит спокойно. Рада, что ты наконец дома ❤️"],
+    "options": []
+  },
+  "passat.tech": {
+    "who": "passat",
+    "messages": [
+      "Сел и поехал. На подъёмник не загонял, некогда.",
+      {
+        "photo": "passat",
+        "text": "Фото машины"
+      }
+    ],
+    "menu": "passat.start"
+  },
+  "passat.owners": {
+    "who": "passat",
+    "messages": ["Брата машина. Я просто показываю."],
+    "menu": "passat.start"
+  },
+  "passat.miles": {
+    "who": "passat",
+    "messages": ["На щитке 212. За немцев не отвечаю."],
+    "menu": "passat.start"
+  },
+  "passat.crash": {
+    "who": "passat",
+    "messages": ["Пара косметических окрасов. У всех так."],
+    "menu": "passat.start"
+  },
+  "passat.docs": {
+    "who": "passat",
+    "messages": ["Бумаги на руках. Фото в интернет не кидаю."],
+    "menu": "passat.start"
+  },
+  "passat.more": {
+    "who": "passat",
+    "messages": ["Если договоримся, попробую его поймать."],
+    "menu": "passat.start"
+  },
+  "passat.deal": {
+    "who": "passat",
+    "messages": ["Если прямо сегодня, отдам за 540 000 ₽."],
+    "menu": "passat.start"
+  },
+  "passat.start": {
+    "who": "passat",
+    "messages": ["Да, Пассат в продаже. Что интересует?"],
+    "options": [
+      {
+        "id": "tech",
+        "text": "Как по технике?",
+        "next": "passat.tech"
+      },
+      {
+        "id": "owners",
+        "text": "Сколько было владельцев?",
+        "next": "passat.owners"
+      },
+      {
+        "id": "miles",
+        "text": "Пробег родной?",
+        "next": "passat.miles"
+      },
+      {
+        "id": "crash",
+        "text": "В ДТП участвовала?",
+        "next": "passat.crash"
+      },
+      {
+        "id": "docs",
+        "text": "Что с документами?",
+        "next": "passat.docs"
+      },
+      {
+        "id": "more",
+        "text": "А брат на сделке будет?",
+        "next": "passat.more",
+        "when": {
+          "answer": "passat:owners"
+        }
+      },
+      {
+        "id": "deal",
+        "text": "По цене подвинетесь?",
+        "next": "passat.deal",
+        "when": {
+          "anyAnswer": [
+            "passat:tech",
+            "passat:owners",
+            "passat:miles",
+            "passat:crash",
+            "passat:docs"
+          ]
+        },
+        "effects": {
+          "price": 540000,
+          "attitude": 1
+        }
+      }
+    ]
+  },
+  "corolla.tech": {
+    "who": "corolla",
+    "messages": [
+      "Масло не ест. А вот задние стойки уже стучат.",
+      {
+        "photo": "corolla",
+        "text": "Фото машины"
+      }
+    ],
+    "menu": "corolla.start"
+  },
+  "corolla.owners": {
+    "who": "corolla",
+    "messages": ["Я третья, езжу с 2017 года."],
+    "menu": "corolla.start"
+  },
+  "corolla.miles": {
+    "who": "corolla",
+    "messages": ["247 с половиной. Могу показать записи с ТО."],
+    "menu": "corolla.start"
+  },
+  "corolla.crash": {
+    "who": "corolla",
+    "messages": ["В меня на парковке въехали. Меняли задний бампер."],
+    "menu": "corolla.start"
+  },
+  "corolla.docs": {
+    "who": "corolla",
+    "messages": [
+      "Книжка и ПТС есть, вот запись из сервиса.",
+      {
+        "document": "Заказ-наряд · ТО при 245 000 км. Рекомендована замена задних стоек.",
+        "text": "Выписка из сервиса"
+      }
+    ],
+    "menu": "corolla.start"
+  },
+  "corolla.more": {
+    "who": "corolla",
+    "messages": ["Да, записали замену пары. Могу уступить на детали."],
+    "menu": "corolla.start"
+  },
+  "corolla.deal": {
+    "who": "corolla",
+    "messages": ["Давайте остановимся на 470 000 ₽."],
+    "menu": "corolla.start"
+  },
+  "corolla.start": {
+    "who": "corolla",
+    "messages": ["Здравствуйте! Сразу скажу, на арке есть ржавчина."],
+    "options": [
+      {
+        "id": "tech",
+        "text": "Как по технике?",
+        "next": "corolla.tech"
+      },
+      {
+        "id": "owners",
+        "text": "Сколько было владельцев?",
+        "next": "corolla.owners"
+      },
+      {
+        "id": "miles",
+        "text": "Пробег родной?",
+        "next": "corolla.miles"
+      },
+      {
+        "id": "crash",
+        "text": "В ДТП участвовала?",
+        "next": "corolla.crash"
+      },
+      {
+        "id": "docs",
+        "text": "Что с документами?",
+        "next": "corolla.docs",
+        "effects": {
+          "evidence": "corolla-service"
+        }
+      },
+      {
+        "id": "more",
+        "text": "Стойки уже смотрели в сервисе?",
+        "next": "corolla.more",
+        "when": {
+          "answer": "corolla:tech"
+        }
+      },
+      {
+        "id": "deal",
+        "text": "По цене подвинетесь?",
+        "next": "corolla.deal",
+        "when": {
+          "anyAnswer": [
+            "corolla:tech",
+            "corolla:owners",
+            "corolla:miles",
+            "corolla:crash",
+            "corolla:docs"
+          ]
+        },
+        "effects": {
+          "price": 470000,
+          "attitude": 1
+        }
+      }
+    ]
+  },
+  "sera.tech": {
+    "who": "sera",
+    "messages": [
+      "Мотор 5E-FHE, ремень поменял весной. Двери держатся, но зимой хуже.",
+      {
+        "photo": "sera",
+        "text": "Фото машины"
+      },
+      {
+        "text": "Вот моё объявление с фотографией",
+        "link": "sera"
+      }
+    ],
+    "menu": "sera.start"
+  },
+  "sera.owners": {
+    "who": "sera",
+    "messages": ["Первый хозяин в России собирал коллекцию. Я второй."],
+    "menu": "sera.start"
+  },
+  "sera.miles": {
+    "who": "sera",
+    "messages": ["186 тысяч. За лето накатываю тысячи три."],
+    "menu": "sera.start"
+  },
+  "sera.crash": {
+    "who": "sera",
+    "messages": ["Силовые элементы родные. Капот красил от сколов."],
+    "menu": "sera.start"
+  },
+  "sera.docs": {
+    "who": "sera",
+    "messages": ["Документы в порядке, цвет вписан."],
+    "menu": "sera.start"
+  },
+  "sera.more": {
+    "who": "sera",
+    "messages": ["Можно, на форуме есть мастер. Один уже перебирал."],
+    "menu": "sera.start"
+  },
+  "sera.deal": {
+    "who": "sera",
+    "messages": ["Ценителю уступлю до 795 000 ₽."],
+    "menu": "sera.start"
+  },
+  "sera.start": {
+    "who": "sera",
+    "messages": ["Привет! По Сере? Редко кто знает, что это за зверь."],
+    "options": [
+      {
+        "id": "tech",
+        "text": "Как по технике?",
+        "next": "sera.tech"
+      },
+      {
+        "id": "owners",
+        "text": "Сколько было владельцев?",
+        "next": "sera.owners"
+      },
+      {
+        "id": "miles",
+        "text": "Пробег родной?",
+        "next": "sera.miles"
+      },
+      {
+        "id": "crash",
+        "text": "В ДТП участвовала?",
+        "next": "sera.crash"
+      },
+      {
+        "id": "docs",
+        "text": "Что с документами?",
+        "next": "sera.docs"
+      },
+      {
+        "id": "more",
+        "text": "А упоры дверей можно восстановить?",
+        "next": "sera.more",
+        "when": {
+          "answer": "sera:tech"
+        }
+      },
+      {
+        "id": "deal",
+        "text": "По цене подвинетесь?",
+        "next": "sera.deal",
+        "when": {
+          "anyAnswer": [
+            "sera:tech",
+            "sera:owners",
+            "sera:miles",
+            "sera:crash",
+            "sera:docs"
+          ]
+        },
+        "effects": {
+          "price": 795000,
+          "attitude": 1
+        }
+      }
+    ]
+  },
+  "focus.tech": {
+    "who": "focus",
+    "messages": [
+      "Сцепление высоковато берёт, привык уже.",
+      {
+        "photo": "focus",
+        "text": "Фото машины"
+      }
+    ],
+    "menu": "focus.start"
+  },
+  "focus.owners": {
+    "who": "focus",
+    "messages": ["Брал у коллеги, до него была одна запись."],
+    "menu": "focus.start"
+  },
+  "focus.miles": {
+    "who": "focus",
+    "messages": ["158 тысяч, езжу на работу по трассе."],
+    "menu": "focus.start"
+  },
+  "focus.crash": {
+    "who": "focus",
+    "messages": ["Только притёрли дверь, вытянули без окраски."],
+    "menu": "focus.start"
+  },
+  "focus.docs": {
+    "who": "focus",
+    "messages": ["ПТС оригинал, страховка до марта."],
+    "menu": "focus.start"
+  },
+  "focus.more": {
+    "who": "focus",
+    "messages": ["При мне не трогали, так что лучше заложить в бюджет."],
+    "menu": "focus.start"
+  },
+  "focus.deal": {
+    "who": "focus",
+    "messages": ["Давайте остановимся на 620 000 ₽."],
+    "menu": "focus.start"
+  },
+  "focus.start": {
+    "who": "focus",
+    "messages": ["Добрый день! Фокус ещё у меня."],
+    "options": [
+      {
+        "id": "tech",
+        "text": "Как по технике?",
+        "next": "focus.tech"
+      },
+      {
+        "id": "owners",
+        "text": "Сколько было владельцев?",
+        "next": "focus.owners"
+      },
+      {
+        "id": "miles",
+        "text": "Пробег родной?",
+        "next": "focus.miles"
+      },
+      {
+        "id": "crash",
+        "text": "В ДТП участвовала?",
+        "next": "focus.crash"
+      },
+      {
+        "id": "docs",
+        "text": "Что с документами?",
+        "next": "focus.docs"
+      },
+      {
+        "id": "more",
+        "text": "Сцепление когда меняли?",
+        "next": "focus.more",
+        "when": {
+          "answer": "focus:tech"
+        }
+      },
+      {
+        "id": "deal",
+        "text": "По цене подвинетесь?",
+        "next": "focus.deal",
+        "when": {
+          "anyAnswer": [
+            "focus:tech",
+            "focus:owners",
+            "focus:miles",
+            "focus:crash",
+            "focus:docs"
+          ]
+        },
+        "effects": {
+          "price": 620000,
+          "attitude": 1
+        }
+      }
+    ]
+  },
+  "mazda3.tech": {
+    "who": "mazda3",
+    "messages": [
+      "Обслужена. На арке зацепил столбик.",
+      {
+        "photo": "mazda3",
+        "text": "Фото машины"
+      }
+    ],
+    "menu": "mazda3.start"
+  },
+  "mazda3.owners": {
+    "who": "mazda3",
+    "messages": ["По факту я один, переоформлял в семье."],
+    "menu": "mazda3.start"
+  },
+  "mazda3.miles": {
+    "who": "mazda3",
+    "messages": ["174, больше стоит сейчас."],
+    "menu": "mazda3.start"
+  },
+  "mazda3.crash": {
+    "who": "mazda3",
+    "messages": ["Ничего серьёзного, всё в описании."],
+    "menu": "mazda3.start"
+  },
+  "mazda3.docs": {
+    "who": "mazda3",
+    "messages": ["Покажу у машины, с собой вожу."],
+    "menu": "mazda3.start"
+  },
+  "mazda3.more": {
+    "who": "mazda3",
+    "messages": ["Мастер сказал, локально сделает."],
+    "menu": "mazda3.start"
+  },
+  "mazda3.deal": {
+    "who": "mazda3",
+    "messages": ["Давайте остановимся на 690 000 ₽."],
+    "menu": "mazda3.start"
+  },
+  "mazda3.start": {
+    "who": "mazda3",
+    "messages": ["Привет. Если на просмотр, то вечером."],
+    "options": [
+      {
+        "id": "tech",
+        "text": "Как по технике?",
+        "next": "mazda3.tech"
+      },
+      {
+        "id": "owners",
+        "text": "Сколько было владельцев?",
+        "next": "mazda3.owners"
+      },
+      {
+        "id": "miles",
+        "text": "Пробег родной?",
+        "next": "mazda3.miles"
+      },
+      {
+        "id": "crash",
+        "text": "В ДТП участвовала?",
+        "next": "mazda3.crash"
+      },
+      {
+        "id": "docs",
+        "text": "Что с документами?",
+        "next": "mazda3.docs"
+      },
+      {
+        "id": "more",
+        "text": "Арку уже оценивали?",
+        "next": "mazda3.more",
+        "when": {
+          "answer": "mazda3:tech"
+        }
+      },
+      {
+        "id": "deal",
+        "text": "По цене подвинетесь?",
+        "next": "mazda3.deal",
+        "when": {
+          "anyAnswer": [
+            "mazda3:tech",
+            "mazda3:owners",
+            "mazda3:miles",
+            "mazda3:crash",
+            "mazda3:docs"
+          ]
+        },
+        "effects": {
+          "price": 690000,
+          "attitude": 1
+        }
+      }
+    ]
+  },
+  "rio.tech": {
+    "who": "rio",
+    "messages": [
+      "Поменял тормоза, остался гул на скорости.",
+      {
+        "photo": "rio",
+        "text": "Фото машины"
+      }
+    ],
+    "menu": "rio.start"
+  },
+  "rio.owners": {
+    "who": "rio",
+    "messages": ["Сначала была у соседа, потом выкупил я."],
+    "menu": "rio.start"
+  },
+  "rio.miles": {
+    "who": "rio",
+    "messages": ["129 тысяч, сверял при покупке по заказам сервиса."],
+    "menu": "rio.start"
+  },
+  "rio.crash": {
+    "who": "rio",
+    "messages": ["ДТП не было, есть вмятина от града."],
+    "menu": "rio.start"
+  },
+  "rio.docs": {
+    "who": "rio",
+    "messages": ["Есть оба ключа и оригинал ПТС."],
+    "menu": "rio.start"
+  },
+  "rio.more": {
+    "who": "rio",
+    "messages": ["Да, справа. В пятницу еду проверять подшипник."],
+    "menu": "rio.start"
+  },
+  "rio.deal": {
+    "who": "rio",
+    "messages": ["Давайте остановимся на 730 000 ₽."],
+    "menu": "rio.start"
+  },
+  "rio.start": {
+    "who": "rio",
+    "messages": ["Здравствуйте. Да, Рио продаю сам."],
+    "options": [
+      {
+        "id": "tech",
+        "text": "Как по технике?",
+        "next": "rio.tech"
+      },
+      {
+        "id": "owners",
+        "text": "Сколько было владельцев?",
+        "next": "rio.owners"
+      },
+      {
+        "id": "miles",
+        "text": "Пробег родной?",
+        "next": "rio.miles"
+      },
+      {
+        "id": "crash",
+        "text": "В ДТП участвовала?",
+        "next": "rio.crash"
+      },
+      {
+        "id": "docs",
+        "text": "Что с документами?",
+        "next": "rio.docs"
+      },
+      {
+        "id": "more",
+        "text": "Гудит со стороны колеса?",
+        "next": "rio.more",
+        "when": {
+          "answer": "rio:tech"
+        }
+      },
+      {
+        "id": "deal",
+        "text": "По цене подвинетесь?",
+        "next": "rio.deal",
+        "when": {
+          "anyAnswer": [
+            "rio:tech",
+            "rio:owners",
+            "rio:miles",
+            "rio:crash",
+            "rio:docs"
+          ]
+        },
+        "effects": {
+          "price": 730000,
+          "attitude": 1
+        }
+      }
+    ]
+  },
+  "alex.share": {
+    "who": "alex",
+    "messages": [
+      "Стоп. Мы же продавать собирались. Ты её потом отдашь вообще?"
+    ],
+    "menu": "alex.yes"
+  },
+  "alex.picture": {
+    "who": "alex",
+    "messages": ["Фантастика. А двери в гараже откроются?"],
+    "menu": "alex.yes"
+  },
+  "alex.papers": {
+    "who": "alex",
+    "messages": ["Стойки запишем в расходы. Уже есть повод для торга."],
+    "menu": "alex.yes"
+  }
+}

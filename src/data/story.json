@@ -1,0 +1,150 @@
+{
+  "intro": {
+    "place": "Санкт-Петербург · Январь 2027",
+    "title": "С возвращением, Влад",
+    "lines": [
+      "За окном ещё темно. Чемодан из Северска стоит в прихожей, на счету — 850 000 ₽ за месяцы работы.",
+      "После истории с Ford Focus к объявлениям о машинах возвращаться не хочется. Но у Алексосия на это утро свои планы."
+    ]
+  },
+  "names": {
+    "alex": "Алексосий",
+    "katya": "Катя"
+  },
+  "events": [
+    {
+      "id": "welcome",
+      "on": "start",
+      "effects": {
+        "start": "alex.start"
+      }
+    },
+    {
+      "id": "home",
+      "on": "start",
+      "effects": {
+        "start": "katya.start",
+        "delay": 3
+      }
+    },
+    {
+      "id": "proposal",
+      "on": "node:alex.pitch",
+      "effects": {
+        "flag": "pitched"
+      }
+    },
+    {
+      "id": "seller",
+      "on": "seller",
+      "effects": {
+        "flag": "contacted"
+      }
+    },
+    {
+      "id": "refused",
+      "on": "reply:alex:no",
+      "when": {
+        "day": 1,
+        "notOwned": "sera"
+      }
+    },
+    {
+      "id": "seen",
+      "on": "open:sera",
+      "when": {
+        "day": 1,
+        "event": "refused",
+        "notOwned": "sera"
+      }
+    },
+    {
+      "id": "liked",
+      "on": "favorite:sera",
+      "when": {
+        "day": 1,
+        "event": "seen",
+        "notOwned": "sera"
+      }
+    },
+    {
+      "id": "safe",
+      "on": "reply:katya:save",
+      "when": {
+        "day": 1,
+        "event": "liked",
+        "notOwned": "sera"
+      },
+      "effects": {
+        "start": "alex.retry",
+        "delay": 2
+      }
+    },
+    {
+      "id": "declined",
+      "on": "reply:alex:decline",
+      "when": {
+        "day": 1,
+        "event": "safe",
+        "notOwned": "sera"
+      }
+    },
+    {
+      "id": "final",
+      "on": "reply:alex:dota",
+      "when": {
+        "day": 1,
+        "event": "declined",
+        "notOwned": "sera"
+      },
+      "effects": {
+        "ending": "00"
+      }
+    }
+  ],
+  "achievements": [
+    {
+      "id": "business",
+      "title": "С ап бизнес",
+      "description": "Согласиться на предложение Алексосия",
+      "icon": "🤝",
+      "secret": false,
+      "when": {
+        "flag": "partner"
+      }
+    },
+    {
+      "id": "hello",
+      "title": "Шо ты голова",
+      "description": "Начать переписку с продавцом",
+      "icon": "💬",
+      "secret": false,
+      "when": {
+        "flag": "contacted"
+      }
+    },
+    {
+      "id": "smart",
+      "title": "Не бит, не куплен",
+      "description": "Открыть секретную концовку №00",
+      "icon": "🏆",
+      "secret": true,
+      "when": {
+        "ending": "00"
+      }
+    }
+  ],
+  "endings": {
+    "00": {
+      "title": "Финансовая грамотность",
+      "description": "Владислав решил не ввязываться в сомнительную бизнес-идею своего друга и сохранил деньги, заработанные на временном проекте.",
+      "stats": [
+        "Куплено машин: 0",
+        "Обманули: 0 раз",
+        "Нервные клетки: сохранены",
+        "MMR: −25"
+      ],
+      "quote": "«Разработчик потратил две недели на создание игры. Ты прошёл её за пять минут»."
+    }
+  }
+}

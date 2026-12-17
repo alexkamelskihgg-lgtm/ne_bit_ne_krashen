@@ -1,8 +1,22 @@
+import { act, awards } from "../systems/story.js";
+import story from "../data/story.json" with { type: "json" };
+import nodes from "../data/dialogues.json" with { type: "json" };
 import game from "../data/game.json" with { type: "json" };
 const key = "nebit.campaign";
 export function initial() {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    intro: true,
+    serial: 0,
+    chats: {},
+    prices: {},
+    flags: [],
+    events: [],
+    answers: [],
+    evidence: [],
+    defects: [],
+    actions: [],
+    ending: null,
     cash: game.cash,
     minute: game.start,
     day: 1,
@@ -14,8 +28,36 @@ export function initial() {
 }
 export function valid(s) {
   const between = (v, a, b) => Number.isSafeInteger(v) && v >= a && v <= b;
+  const record = (v) =>
+    v !== null && typeof v === "object" && !Array.isArray(v);
+  const messages = (list, pending) =>
+    Array.isArray(list) &&
+    list.every(
+      (m) =>
+        typeof m?.text === "string" &&
+        (pending ||
+          (between(m.minute, game.start, game.end) &&
+            between(m.day, 1, game.days))),
+    );
   return (
-    s?.schemaVersion === 1 &&
+    s?.schemaVersion === 2 &&
+    typeof s.intro === "boolean" &&
+    [s.flags, s.events, s.answers, s.evidence, s.defects, s.actions].every(
+      Array.isArray,
+    ) &&
+    record(s.prices) &&
+    Object.values(s.prices).every(Number.isFinite) &&
+    (s.ending === null || Object.hasOwn(story.endings, s.ending)) &&
+    Number.isSafeInteger(s.serial) &&
+    record(s.chats) &&
+    Object.entries(s.chats).every(
+      ([id, c]) =>
+        c &&
+        nodes[c.node]?.who === id &&
+        messages(c.history, false) &&
+        messages(c.pending, true) &&
+        between(c.unread, 0, c.history.length),
+    ) &&
     between(s.cash, 0, Number.MAX_SAFE_INTEGER) &&
     between(s.minute, game.start, game.end) &&
     between(s.day, 1, game.days) &&
@@ -27,47 +69,73 @@ export function valid(s) {
     s.favorites.every((id) => typeof id === "string")
   );
 }
-export function createStore(warn) {
-  let state = initial();
+const metaKey = "nebit.meta";
+export function migrate(data) {
+  if (data?.schemaVersion === 1) {
+    const upgraded = { ...initial(), ...data, schemaVersion: 2 };
+    if (!valid(upgraded)) throw Error();
+    act(upgraded, "start");
+    return upgraded;
+  }
+  if (!valid(data)) throw Error();
+  return data;
+}
+export function createStore(warn, notify = () => {}) {
+  let state = initial(),
+    meta = { achievements: [], endings: [] };
   function save(next) {
     state = next;
+    const fresh = awards(state, meta);
     try {
       localStorage.setItem(key, JSON.stringify(state));
+      localStorage.setItem(metaKey, JSON.stringify(meta));
       warn("");
     } catch {
       warn(
         "Не удалось сохранить игру. Прогресс доступен только до перезагрузки.",
       );
     }
+    fresh.forEach(notify);
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(metaKey));
+    if (Array.isArray(saved?.achievements) && Array.isArray(saved?.endings))
+      meta = saved;
+  } catch {
+    warn("Не удалось прочитать достижения.");
   }
   try {
     const raw = localStorage.getItem(key);
     if (raw === null) save(state);
     else {
       const data = JSON.parse(raw);
-      if (!valid(data)) throw Error();
-      state = data;
+      state = migrate(data);
+      if (data.schemaVersion === 1) save(state);
     }
   } catch {
     warn(
       "Сохранение недоступно или несовместимо. Загружены начальные параметры.",
     );
   }
+  function dispatch(...args) {
+    const next = structuredClone(state);
+    if (!act(next, ...args)) return false;
+    save(next);
+    return true;
+  }
   return {
     get state() {
       return state;
+    },
+    get meta() {
+      return meta;
     },
     reset() {
       save(initial());
     },
     toggle(id) {
-      const ids = state.favorites;
-      save({
-        ...state,
-        favorites: ids.includes(id)
-          ? ids.filter((i) => i !== id)
-          : [...ids, id],
-      });
+      dispatch("toggle", id);
     },
+    dispatch,
   };
 }
