@@ -301,11 +301,70 @@
             "passat:miles",
             "passat:crash",
             "passat:docs"
-          ]
+          ],
+          "notAnswer": "passat:estimate"
         },
         "effects": {
           "price": 540000,
           "attitude": 1
+        }
+      },
+      {
+        "id": "vin",
+        "text": "Можно VIN для проверки?",
+        "next": "passat.vin"
+      },
+      {
+        "id": "insist",
+        "text": "Хочу сверить историю до поездки",
+        "next": "passat.insist",
+        "when": {
+          "answer": "passat:vin"
+        }
+      },
+      {
+        "id": "visit",
+        "text": "Когда можно осмотреть машину?",
+        "next": "passat.visit"
+      },
+      {
+        "id": "explain",
+        "text": "В отчёте удар в лонжерон. Как это «косметика»?",
+        "next": "passat.explain",
+        "when": {
+          "evidence": "passat:crash"
+        }
+      },
+      {
+        "id": "rollback",
+        "text": "В октябре было 309 тысяч. Откуда сейчас 212?",
+        "next": "passat.rollback",
+        "when": {
+          "evidence": "passat:rollback"
+        }
+      },
+      {
+        "id": "papers3",
+        "text": "Пришлёте выписку из сервиса?",
+        "next": "passat.papers3"
+      },
+      {
+        "id": "hot",
+        "text": "После диагностики вопросы к охлаждению. Вентилятор молчит.",
+        "next": "passat.hot",
+        "when": {
+          "evidence": "passat:scan"
+        }
+      },
+      {
+        "id": "estimate",
+        "text": "С учётом сметы предлагаю 495 000 ₽",
+        "next": "passat.estimate",
+        "when": {
+          "flag": "estimate:passat"
+        },
+        "effects": {
+          "price": 495000
         }
       }
     ]
@@ -408,11 +467,38 @@
             "corolla:miles",
             "corolla:crash",
             "corolla:docs"
-          ]
+          ],
+          "notAnswer": "corolla:estimate"
         },
         "effects": {
           "price": 470000,
           "attitude": 1
+        }
+      },
+      {
+        "id": "vin",
+        "text": "Можно VIN для проверки?",
+        "next": "corolla.vin"
+      },
+      {
+        "id": "visit",
+        "text": "Когда можно осмотреть машину?",
+        "next": "corolla.visit"
+      },
+      {
+        "id": "papers3",
+        "text": "Можно фото СТС и выписку ЭПТС?",
+        "next": "corolla.papers3"
+      },
+      {
+        "id": "estimate",
+        "text": "С учётом сметы предлагаю 455 000 ₽",
+        "next": "corolla.estimate",
+        "when": {
+          "flag": "estimate:corolla"
+        },
+        "effects": {
+          "price": 455000
         }
       }
     ]
@@ -510,11 +596,38 @@
             "sera:miles",
             "sera:crash",
             "sera:docs"
-          ]
+          ],
+          "notAnswer": "sera:estimate"
         },
         "effects": {
           "price": 795000,
           "attitude": 1
+        }
+      },
+      {
+        "id": "vin",
+        "text": "Пришлёте номер кузова?",
+        "next": "sera.vin"
+      },
+      {
+        "id": "visit",
+        "text": "Когда можно осмотреть машину?",
+        "next": "sera.visit"
+      },
+      {
+        "id": "papers3",
+        "text": "Пришлёте выписку из сервиса?",
+        "next": "sera.papers3"
+      },
+      {
+        "id": "estimate",
+        "text": "С учётом сметы предлагаю 780 000 ₽",
+        "next": "sera.estimate",
+        "when": {
+          "flag": "estimate:sera"
+        },
+        "effects": {
+          "price": 780000
         }
       }
     ]
@@ -608,11 +721,38 @@
             "focus:miles",
             "focus:crash",
             "focus:docs"
-          ]
+          ],
+          "notAnswer": "focus:estimate"
         },
         "effects": {
           "price": 620000,
           "attitude": 1
+        }
+      },
+      {
+        "id": "vin",
+        "text": "Можно VIN для проверки?",
+        "next": "focus.vin"
+      },
+      {
+        "id": "visit",
+        "text": "Когда можно осмотреть машину?",
+        "next": "focus.visit"
+      },
+      {
+        "id": "papers3",
+        "text": "Можно фото СТС и выписку ЭПТС?",
+        "next": "focus.papers3"
+      },
+      {
+        "id": "estimate",
+        "text": "С учётом сметы предлагаю 600 000 ₽",
+        "next": "focus.estimate",
+        "when": {
+          "flag": "estimate:focus"
+        },
+        "effects": {
+          "price": 600000
         }
       }
     ]
@@ -706,11 +846,52 @@
             "mazda3:miles",
             "mazda3:crash",
             "mazda3:docs"
-          ]
+          ],
+          "notAnswer": "mazda3:estimate"
         },
         "effects": {
           "price": 690000,
           "attitude": 1
+        }
+      },
+      {
+        "id": "vin",
+        "text": "Можно VIN для проверки?",
+        "next": "mazda3.vin"
+      },
+      {
+        "id": "visit",
+        "text": "Когда можно осмотреть машину?",
+        "next": "mazda3.visit"
+      },
+      {
+        "id": "wrong",
+        "text": "Маркировка не совпадает с присланным VIN",
+        "next": "mazda3.wrong",
+        "when": {
+          "evidence": "mazda3:mismatch"
+        }
+      },
+      {
+        "id": "papers3",
+        "text": "Пришлёте выписку из сервиса?",
+        "next": "mazda3.papers3"
+      },
+      {
+        "id": "painted",
+        "text": "На правой двери следы ремонта. Что случилось?",
+        "next": "mazda3.painted",
+        "when": {
+          "evidence": "mazda3:repaint"
+        }
+      },
+      {
+        "id": "stop",
+        "text": "Номер другой, на сервис не едете. Объясните?",
+        "next": "mazda3.stop",
+        "when": {
+          "evidence": "mazda3:mismatch",
+          "flag": "serviceRefused:mazda3"
         }
       }
     ]
@@ -804,11 +985,46 @@
             "rio:miles",
             "rio:crash",
             "rio:docs"
-          ]
+          ],
+          "notAnswer": "rio:estimate"
         },
         "effects": {
           "price": 730000,
           "attitude": 1
+        }
+      },
+      {
+        "id": "vin",
+        "text": "Можно VIN для проверки?",
+        "next": "rio.vin"
+      },
+      {
+        "id": "visit",
+        "text": "Когда можно осмотреть машину?",
+        "next": "rio.visit"
+      },
+      {
+        "id": "papers3",
+        "text": "Пришлёте выписку из сервиса?",
+        "next": "rio.papers3"
+      },
+      {
+        "id": "load",
+        "text": "На разгоне пропуски во втором цилиндре. Давно так?",
+        "next": "rio.load",
+        "when": {
+          "evidence": "rio:scan"
+        }
+      },
+      {
+        "id": "estimate",
+        "text": "С учётом сметы предлагаю 705 000 ₽",
+        "next": "rio.estimate",
+        "when": {
+          "flag": "estimate:rio"
+        },
+        "effects": {
+          "price": 705000
         }
       }
     ]
@@ -829,5 +1045,308 @@
     "who": "alex",
     "messages": ["Стойки запишем в расходы. Уже есть повод для торга."],
     "menu": "alex.yes"
+  },
+  "passat.vin": {
+    "who": "passat",
+    "messages": [
+      {
+        "text": "Зачем он вам? Всё и так видно.",
+        "finding": "partial"
+      }
+    ],
+    "menu": "passat.start"
+  },
+  "passat.insist": {
+    "who": "passat",
+    "messages": [
+      {
+        "text": "Держите: ИГРА-VW-008. Там всё чисто.",
+        "finding": "number"
+      }
+    ],
+    "menu": "passat.start"
+  },
+  "passat.visit": {
+    "who": "passat",
+    "messages": [
+      {
+        "text": "Подъезжайте, брат ключи оставил.",
+        "finding": "appointment",
+        "link": "passat"
+      }
+    ],
+    "menu": "passat.start"
+  },
+  "passat.explain": {
+    "who": "passat",
+    "messages": [
+      {
+        "text": "Ну, тянули чуть-чуть. Брат говорил, всё сделали."
+      }
+    ],
+    "menu": "passat.start"
+  },
+  "passat.rollback": {
+    "who": "passat",
+    "messages": [
+      {
+        "text": "Приборку меняли. Старую уже не найти."
+      }
+    ],
+    "menu": "passat.start"
+  },
+  "focus.vin": {
+    "who": "focus",
+    "messages": [
+      {
+        "text": "Конечно, вот номер: ИГРА-FF-012",
+        "finding": "number"
+      }
+    ],
+    "menu": "focus.start"
+  },
+  "focus.visit": {
+    "who": "focus",
+    "messages": [
+      {
+        "text": "Жду в Гатчине, покажу на месте.",
+        "finding": "appointment",
+        "link": "focus"
+      }
+    ],
+    "menu": "focus.start"
+  },
+  "corolla.vin": {
+    "who": "corolla",
+    "messages": [
+      {
+        "text": "Да, записывайте: ИГРА-TC-006",
+        "finding": "number"
+      }
+    ],
+    "menu": "corolla.start"
+  },
+  "corolla.visit": {
+    "who": "corolla",
+    "messages": [
+      {
+        "text": "Я дома, можно сейчас.",
+        "finding": "appointment",
+        "link": "corolla"
+      }
+    ],
+    "menu": "corolla.start"
+  },
+  "mazda3.vin": {
+    "who": "mazda3",
+    "messages": [
+      {
+        "text": "Вот выписка, которую мне прислали.",
+        "finding": "number",
+        "document": "ЭПТС · ИГРА-MZ-017 · Mazda 3 · 2013 г. · Владельцев: 1"
+      }
+    ],
+    "menu": "mazda3.start"
+  },
+  "mazda3.visit": {
+    "who": "mazda3",
+    "messages": [
+      {
+        "text": "Подъезжай во двор.",
+        "finding": "appointment",
+        "link": "mazda3"
+      }
+    ],
+    "menu": "mazda3.start"
+  },
+  "mazda3.wrong": {
+    "who": "mazda3",
+    "messages": [
+      {
+        "text": "Похоже, я переслал от другой машины. Какая разница, всё равно на месте проверите."
+      }
+    ],
+    "menu": "mazda3.start"
+  },
+  "rio.vin": {
+    "who": "rio",
+    "messages": [
+      {
+        "text": "Не отправляю. Смотрите сами у машины.",
+        "finding": "partial"
+      }
+    ],
+    "menu": "rio.start"
+  },
+  "rio.visit": {
+    "who": "rio",
+    "messages": [
+      {
+        "text": "Буду у дома, ждём вас.",
+        "finding": "appointment",
+        "link": "rio"
+      }
+    ],
+    "menu": "rio.start"
+  },
+  "sera.vin": {
+    "who": "sera",
+    "messages": [
+      {
+        "text": "На память только EXY10. Остальное на табличке.",
+        "finding": "partial"
+      }
+    ],
+    "menu": "sera.start"
+  },
+  "sera.visit": {
+    "who": "sera",
+    "messages": [
+      {
+        "text": "Сразу предупреждаю, ехать до Выборга. Жду!",
+        "finding": "appointment",
+        "link": "sera"
+      }
+    ],
+    "menu": "sera.start"
+  },
+  "passat.papers3": {
+    "who": "passat",
+    "messages": [
+      {
+        "text": "Давайте при встрече, все бумаги в машине."
+      }
+    ],
+    "menu": "passat.start"
+  },
+  "passat.hot": {
+    "who": "passat",
+    "messages": [
+      {
+        "text": "Да всё там включалось. У вас прибор точно рабочий?"
+      }
+    ],
+    "menu": "passat.start"
+  },
+  "passat.estimate": {
+    "who": "passat",
+    "messages": [
+      {
+        "text": "Ладно. Только больше не скидываю."
+      }
+    ],
+    "menu": "passat.start"
+  },
+  "focus.papers3": {
+    "who": "focus",
+    "messages": [
+      {
+        "text": "Держите, личные данные закрыл.",
+        "document": "СТС · ИГРА-FF-012 · 2012 г. · Focus / ЭПТС · владельцев: 2",
+        "finding": "number"
+      }
+    ],
+    "menu": "focus.start"
+  },
+  "focus.estimate": {
+    "who": "focus",
+    "messages": [
+      {
+        "text": "На сцепление скину, договорились."
+      }
+    ],
+    "menu": "focus.start"
+  },
+  "corolla.papers3": {
+    "who": "corolla",
+    "messages": [
+      {
+        "text": "Держите, личные данные закрыл.",
+        "document": "СТС · ИГРА-TC-006 · 2006 г. · Corolla / ЭПТС · владельцев: 3",
+        "finding": "number"
+      }
+    ],
+    "menu": "corolla.start"
+  },
+  "corolla.estimate": {
+    "who": "corolla",
+    "messages": [
+      {
+        "text": "Справедливо, за стойки уступлю."
+      }
+    ],
+    "menu": "corolla.start"
+  },
+  "mazda3.papers3": {
+    "who": "mazda3",
+    "messages": [
+      {
+        "text": "Давайте при встрече, все бумаги в машине."
+      }
+    ],
+    "menu": "mazda3.start"
+  },
+  "mazda3.painted": {
+    "who": "mazda3",
+    "messages": [
+      {
+        "text": "Старая царапина, я же говорил."
+      }
+    ],
+    "menu": "mazda3.start"
+  },
+  "mazda3.stop": {
+    "who": "mazda3",
+    "messages": [
+      {
+        "text": "Слушай, поищи другую. Больше не пишу."
+      }
+    ]
+  },
+  "rio.papers3": {
+    "who": "rio",
+    "messages": [
+      {
+        "text": "Давайте при встрече, все бумаги в машине."
+      }
+    ],
+    "menu": "rio.start"
+  },
+  "rio.load": {
+    "who": "rio",
+    "messages": [
+      {
+        "text": "На трассе пару раз дёрнулась. Я на бензин грешил."
+      }
+    ],
+    "menu": "rio.start"
+  },
+  "rio.estimate": {
+    "who": "rio",
+    "messages": [
+      {
+        "text": "Если сами займётесь ремонтом, согласен."
+      }
+    ],
+    "menu": "rio.start"
+  },
+  "sera.papers3": {
+    "who": "sera",
+    "messages": [
+      {
+        "text": "Нашёл запись о ремне.",
+        "document": "Заказ-наряд · 10.2026 · Замена ремня ГРМ · 184 000 км"
+      }
+    ],
+    "menu": "sera.start"
+  },
+  "sera.estimate": {
+    "who": "sera",
+    "messages": [
+      {
+        "text": "По рукам. Зато двери снова будут держать."
+      }
+    ],
+    "menu": "sera.start"
   }
 }

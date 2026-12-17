@@ -132,6 +132,46 @@
       "when": {
         "ending": "00"
       }
+    },
+    {
+      "id": "check",
+      "title": "Дипломный легит-чек",
+      "description": "Подтвердить несовпадение идентификаторов",
+      "icon": "📑",
+      "secret": false,
+      "when": {
+        "flag": "mismatch"
+      }
+    },
+    {
+      "id": "ideal",
+      "title": "Брат, машина в идеале",
+      "description": "Подтвердить серьёзный дефект вопреки объявлению",
+      "icon": "🔧",
+      "secret": false,
+      "when": {
+        "flag": "contradiction"
+      }
+    },
+    {
+      "id": "tech",
+      "title": "Мехатроник",
+      "description": "Выявить пять разных неисправностей через SlayScan",
+      "icon": "⚙️",
+      "secret": false,
+      "when": {
+        "scanCount": 5
+      }
+    },
+    {
+      "id": "quantum",
+      "title": "Квантовая физика имба",
+      "description": "Обнаружить неисправность, проявляющуюся под нагрузкой",
+      "icon": "⚛️",
+      "secret": false,
+      "when": {
+        "flag": "conditional"
+      }
     }
   ],
   "endings": {

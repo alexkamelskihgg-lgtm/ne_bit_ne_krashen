@@ -54,7 +54,7 @@ function thread(s, id) {
   const blocked = charge && s.minute + 15 > game.end;
   return `<div class="thread"><div class="person"><a aria-label="Все чаты" href="#chats">${icon(ArrowLeft)}</a>${face(id)}<div><b>${name(id)}</b>${auto ? `<a href="#market/${id}">${auto.brand} ${auto.model} · ${(s.prices[id] ?? auto.price).toLocaleString("ru-RU")} ₽</a>` : ""}</div></div>
 <div class="history" role="log">${c.history.map(message).join("")}${c.pending.length ? "<p>Печатает…</p>" : ""}</div>
-${c.pending.length ? "" : `<div class="choices">${choices.length ? (blocked ? "Недостаточно времени до конца дня." : (charge ? "<p>Первый вопрос займёт 15 минут</p>" : "") + choices.map((o) => `<button data-reply="${o.id}" data-chat="${id}">${o.text}</button>`).join("")) : "Разговор завершён"}</div>`}</div>`;
+${c.pending.length ? "" : `<div class="choices">${choices.length ? (blocked ? "Недостаточно времени до конца дня." + (s.day < game.days ? '<button data-check="tomorrow">Перейти на следующий день</button>' : "") : (charge ? "<p>Первый вопрос займёт 15 минут</p>" : "") + choices.map((o) => `<button data-reply="${o.id}" data-chat="${id}">${o.text}</button>`).join("")) : "Разговор завершён"}</div>`}</div>`;
 }
 export function chats(s, id) {
   const active = Object.hasOwn(s.chats, id);

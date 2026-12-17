@@ -1,3 +1,4 @@
+import { inspect, receive } from "./inspection.js";
 import nodes from "../data/dialogues.json" with { type: "json" };
 import story from "../data/story.json" with { type: "json" };
 import game from "../data/game.json" with { type: "json" };
@@ -5,6 +6,8 @@ import cars from "../data/cars.json" with { type: "json" };
 
 export function matches(s, when = {}) {
   const checks = {
+    notAnswer: (v) => !s.answers.includes(v),
+    scanCount: (v) => s.scanFaults.length >= v,
     day: (v) => s.day === v,
     minute: (v) => s.minute >= v,
     before: (v) => s.minute < v,
@@ -75,7 +78,9 @@ function deliver(s) {
       chat.delay--;
       continue;
     }
-    record(s, chat, chat.pending.shift());
+    const item = chat.pending.shift();
+    record(s, chat, item);
+    receive(s, nodes[chat.node].who, item);
     const next = nodes[chat.node].then;
     if (!chat.pending.length && next) enter(s, next);
   }
@@ -106,7 +111,17 @@ function reply(s, who, id) {
     chat.paidDay = s.day;
   }
   const { text, photo, link, document } = option;
-  record(s, chat, { text, photo, link, document }, true);
+  record(
+    s,
+    chat,
+    {
+      text,
+      ...(photo && { photo }),
+      ...(link && { link }),
+      ...(document && { document }),
+    },
+    true,
+  );
   add(s.answers, who + ":" + id);
   effects(s, option.effects, who);
   if (option.next) enter(s, option.next);
@@ -118,6 +133,10 @@ function reply(s, who, id) {
 export function act(s, type, id, value) {
   if (s.ending) return false;
   switch (type) {
+    case "inspect":
+      if (!inspect(s, id, value, advance)) return false;
+      emit(s, "inspect:" + id + ":" + value.key);
+      break;
     case "start":
       if (!s.intro) return false;
       s.intro = false;

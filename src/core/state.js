@@ -5,7 +5,10 @@ import game from "../data/game.json" with { type: "json" };
 const key = "nebit.campaign";
 export function initial() {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
+    checks: {},
+    reports: {},
+    scanFaults: [],
     intro: true,
     serial: 0,
     chats: {},
@@ -40,7 +43,17 @@ export function valid(s) {
             between(m.day, 1, game.days))),
     );
   return (
-    s?.schemaVersion === 2 &&
+    s?.schemaVersion === 3 &&
+    record(s.reports) &&
+    record(s.checks) &&
+    Array.isArray(s.scanFaults) &&
+    Object.values(s.checks).every(
+      (f) =>
+        record(f) &&
+        record(f.results) &&
+        Array.isArray(f.notes) &&
+        Array.isArray(f.numbers),
+    ) &&
     typeof s.intro === "boolean" &&
     [s.flags, s.events, s.answers, s.evidence, s.defects, s.actions].every(
       Array.isArray,
@@ -71,10 +84,10 @@ export function valid(s) {
 }
 const metaKey = "nebit.meta";
 export function migrate(data) {
-  if (data?.schemaVersion === 1) {
-    const upgraded = { ...initial(), ...data, schemaVersion: 2 };
+  if (data?.schemaVersion === 1 || data?.schemaVersion === 2) {
+    const upgraded = { ...initial(), ...data, schemaVersion: 3 };
     if (!valid(upgraded)) throw Error();
-    act(upgraded, "start");
+    if (data.schemaVersion === 1) act(upgraded, "start");
     return upgraded;
   }
   if (!valid(data)) throw Error();
@@ -110,7 +123,7 @@ export function createStore(warn, notify = () => {}) {
     else {
       const data = JSON.parse(raw);
       state = migrate(data);
-      if (data.schemaVersion === 1) save(state);
+      if (data.schemaVersion !== 3) save(state);
     }
   } catch {
     warn(

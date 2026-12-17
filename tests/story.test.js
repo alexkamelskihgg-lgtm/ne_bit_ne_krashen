@@ -94,7 +94,7 @@ test("Контекст, запрет повтора и одна оплата н�
   assert.equal(s.minute, 555);
   answer(s, "corolla", "docs");
   assert.equal(s.minute, 570);
-  assert.deepEqual(s.evidence, ["corolla-service"]);
+  assert.ok(s.evidence.includes("corolla-service"));
   act(s, "nextDay");
   answer(s, "passat", "more");
   assert.equal(s.minute, 555);

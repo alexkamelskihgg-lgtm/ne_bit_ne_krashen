@@ -1,3 +1,6 @@
+import { checklist, inspection } from "./ui/inspection.js";
+import { quote } from "./systems/inspection.js";
+import "./inspection.css";
 import "./style.css";
 import { chats, splash, notify, trophies } from "./ui/chat.js";
 import "./chat.css";
@@ -74,7 +77,7 @@ function badge() {
   if (count) nav.insertAdjacentHTML("beforeend", "<i>" + count + "</i>");
 }
 function render(navigation = false) {
-  const [route, id] = location.hash.slice(1).split("/");
+  const [route, id, screen, key, code] = location.hash.slice(1).split("/");
   const page = Object.hasOwn(sections, route) ? route : "market";
   const car = listings().find((c) => c.id === id);
   const locked = !!(store.state.intro || store.state.ending);
@@ -83,7 +86,8 @@ function render(navigation = false) {
     if (page === "chats" && car) store.dispatch("contact", id);
     if (page === "chats" && store.state.chats[id]?.unread)
       store.dispatch("read", id);
-    if (page === "market" && car && navigation) store.dispatch("open", id);
+    if (page === "market" && car && navigation && !screen)
+      store.dispatch("open", id);
   }
   const s = store.state;
   $("header").innerHTML = header(s);
@@ -102,13 +106,64 @@ function render(navigation = false) {
   } else if (page !== "market")
     $("main").innerHTML =
       other(page, s) + (page === "profile" ? trophies(store.meta) : "");
-  else if (car) $("main").innerHTML = detail(car, s.favorites.includes(id));
-  else showMarket();
+  else if (car) {
+    const view =
+      screen === "inspect"
+        ? inspection(s, car, key, decodeURIComponentSafe(code))
+        : "";
+    $("main").innerHTML =
+      view || detail(car, s.favorites.includes(id)) + checklist(s, car);
+    if (navigation && view && key) $("#result")?.scrollIntoView();
+  } else showMarket();
   document.title = $("h1").textContent + " — небит.ру";
+}
+function decodeURIComponentSafe(code) {
+  try {
+    return decodeURIComponent(code || "");
+  } catch {
+    return "";
+  }
+}
+function check({ check: key, code }) {
+  const id = location.hash.split("/")[1];
+  if (key === "tomorrow") {
+    if (confirm("Завершить текущий день? Повторите проверку завтра с 09:00.")) {
+      if (!store.dispatch("nextDay"))
+        alert("Достигнут последний день кампании.");
+      render();
+    }
+    return;
+  }
+  if (key === "note" || key === "leave") {
+    store.dispatch("inspect", id, { key, code });
+    if (key === "leave") location.hash = "chats/" + id;
+    else render();
+    return;
+  }
+  const s = store.state;
+  const done = key === "report" ? s.reports[code] : s.checks[id]?.results[key];
+  if (!done) {
+    const q = quote(s, id, key, code);
+    if (q.error) {
+      if (q.tomorrow) check({ check: "tomorrow" });
+      else alert(q.error);
+      return;
+    }
+    if (!store.dispatch("inspect", id, { key, code })) return;
+  }
+  const url =
+    "#market/" +
+    id +
+    "/inspect" +
+    (key === "travel" ? "" : "/" + key) +
+    (code ? "/" + encodeURIComponent(code) : "");
+  if (location.hash === url) $("#result")?.scrollIntoView();
+  else location.hash = url;
 }
 $("main").onclick = (e) => {
   const button = e.target.closest("button");
   if (!button) return;
+  if (button.dataset.check) return check(button.dataset);
   if (button.id === "start") {
     store.dispatch("start");
     location.hash = "chats/alex";
@@ -143,8 +198,8 @@ $("main").onclick = (e) => {
   }
 };
 window.onhashchange = () => {
-  render(true);
   window.scrollTo(0, 0);
+  render(true);
 };
 render(true);
 function deliver() {
