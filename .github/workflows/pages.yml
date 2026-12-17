@@ -3,29 +3,57 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
-  pages: write
-  id-token: write
+
 concurrency: pages
+
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      index_hash: ${{ steps.checksum.outputs.index_hash }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - id: checksum
+        run: echo "index_hash=$(sha256sum dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+      - name: Verify live page and assets
+        env:
+          URL: https://alexkamelskihgg-lgtm.github.io/ne_bit_ne_krashen/
+          EXPECTED: ${{ needs.build.outputs.index_hash }}
+        run: |
+          for attempt in {1..18}; do
+            if curl -fsSL --max-time 15 "${URL}?v=$GITHUB_SHA" -o index.html &&
+               echo "$EXPECTED  index.html" | sha256sum -c -; then
+              for asset in $(grep -oE 'assets/index-[A-Za-z0-9_-]+\.(js|css)' index.html) assets/cars.png mark.svg; do
+                curl -fsSL --retry 3 --max-time 30 "$URL$asset" -o /dev/null
+              done
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
