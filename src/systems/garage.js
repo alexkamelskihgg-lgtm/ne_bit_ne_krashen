@@ -1,8 +1,6 @@
+import { cars, vehicles, reports } from "./rotation.js";
 import game from "../data/game.json" with { type: "json" };
 import balance from "../data/balance.json" with { type: "json" };
-import cars from "../data/cars.json" with { type: "json" };
-import vehicles from "../data/vehicles.json" with { type: "json" };
-import reports from "../data/reports.json" with { type: "json" };
 
 export const car = (id) => cars.find((c) => c.id === id);
 export const span = game.end - game.start;
@@ -72,7 +70,7 @@ export function costs(s, id) {
     );
   const checks = of("report", "service"),
     repairs = of("repair"),
-    other = of("other"),
+    other = of("other", "share"),
     price = of("buy");
   return {
     checks,
@@ -183,8 +181,24 @@ export function reveal(s, id, d, source) {
   s.evidence.push(id + ":" + key);
   if (!s.defects.includes(d.id)) s.defects.push(d.id);
 }
-export function work(d, method) {
+export function work(d, method, s, id) {
   const [service, diy, ratio] = d.work ?? balance.work[d.category];
+  if (
+    method === "dima" &&
+    diy &&
+    ["active", "done"].includes(s.quests.dima?.status) &&
+    s.day % 2 === 1 &&
+    s.minute >= 900 &&
+    s.away?.dima !== s.day
+  )
+    return { cost: Math.round(d.cost * ratio * 0.8), minutes: diy };
+  if (
+    method === "printed" &&
+    d.decorative &&
+    s.print?.id === id &&
+    s.print.stage === "collected"
+  )
+    return { cost: 0, minutes: 30 };
   if (method === "service") return { cost: d.cost, minutes: service };
   if (method === "self" && diy)
     return { cost: Math.round(d.cost * ratio), minutes: diy };
@@ -194,9 +208,9 @@ export function order(s, id, { issue, method }, advance) {
   if (!s.garage.includes(id) || o.ad || o.jobs.some((j) => j.issue === issue))
     return false;
   const d = known(s, id).find((x) => x.id === issue);
-  const spec = d && work(d, method);
+  const spec = d && work(d, method, s, id);
   if (!spec) return false;
-  const manual = method === "self";
+  const manual = method !== "service";
   if (manual && (o.jobs.length || s.minute + spec.minutes > game.end))
     return false;
   const due = (o.jobs.at(-1)?.due ?? now(s)) + spec.minutes;
@@ -251,14 +265,14 @@ export function complete(s) {
       s.defects = s.defects.filter((x) => x !== job.issue);
       o.repairs.push({ ...job, finished: job.due });
       Object.assign((o.after ??= {}), d.after);
-      if (o.id === "rio")
+      if ((car(id).base ?? o.id) === "rio")
         o.after.drive = o.issues.length
           ? "Остался симптом второго узла. Проверка не завершена."
           : "Двигатель работает ровно, гула нет.";
 
       archiveMeasurements(s, s.checks[id], job, {
         ...d.after,
-        ...(id === "rio" ? { drive: true } : {}),
+        ...((car(id).base ?? id) === "rio" ? { drive: true } : {}),
       });
       const found = o.issues.find((x) => x.id === d.reveals);
       if (found) reveal(s, id, found, "При ремонте");
@@ -268,7 +282,8 @@ export function complete(s) {
         " · Ремонт завершён: " +
         d.description +
         (found ? " · Найдено: " + found.description : "");
-      if (job.method === "self" && ++s.manual >= 5) unlock(s, "diy");
+      if (["self", "dima"].includes(job.method) && ++s.manual >= 5)
+        unlock(s, "diy");
     }
   }
 }
@@ -303,7 +318,9 @@ export function stats(s) {
   return {
     profit,
     sales,
-    expenses: -sum(s.ledger, (x) => Math.min(x.amount, 0)),
+    expenses: -sum(s.ledger, (x) =>
+      x.type === "principal" ? 0 : Math.min(x.amount, 0),
+    ),
     revenue: sum(sales, (x) => x.price),
     assets: sum(s.garage, (id) => valuation(s, id)),
     repairs: sum(Object.values(s.owned), (o) => o.repairs.length),

@@ -1,7 +1,8 @@
+import { cars } from "../systems/rotation.js";
+import friends from "../data/friends.json";
 import { now, span } from "../systems/garage.js";
 import { buyerName } from "../systems/sales.js";
 import story from "../data/story.json";
-import cars from "../data/cars.json";
 import game from "../data/game.json";
 import { options } from "../systems/story.js";
 import { icon, photo } from "./views.js";
@@ -13,9 +14,10 @@ import {
   FileText,
 } from "lucide";
 const car = (id) => cars.find((c) => c.id === id);
-const name = (id) => story.names[id] || car(id)?.seller || buyerName(id);
-const face = (id) =>
-  `<span class="face ${car(id) ? "seller" : "friend"}">${name(id)[0]}</span>`;
+const name = (id, s) =>
+  friends[id]?.name || story.names[id] || car(id)?.seller || buyerName(id, s);
+const face = (id, s) =>
+  `<span class="face ${car(id) ? "seller" : "friend"}">${name(id, s)[0]}</span>`;
 const time = (m) =>
   [Math.floor(m.minute / 60), m.minute % 60]
     .map((n) => String(n).padStart(2, "0"))
@@ -60,7 +62,7 @@ function thread(s, id) {
 
   const charge = auto && !c.buyer && c.paidDay !== s.day;
   const blocked = charge && s.minute + 15 > game.end;
-  return `<div class="thread"><div class="person"><a aria-label="Все чаты" href="#chats">${icon(ArrowLeft)}</a>${face(id)}<div><b>${name(id)}</b>${auto ? `<a href="#market/${auto.id}">${auto.brand} ${auto.model} · ${(s.owned[auto.id]?.ad?.price ?? s.prices[auto.id] ?? auto.price).toLocaleString("ru-RU")} ₽</a>` : ""}</div></div>
+  return `<div class="thread"><div class="person"><a aria-label="Все чаты" href="#chats">${icon(ArrowLeft)}</a>${face(id, s)}<div><b>${name(id, s)}</b>${auto ? `<a href="#market/${auto.id}">${auto.brand} ${auto.model} · ${(s.owned[auto.id]?.ad?.price ?? s.prices[auto.id] ?? auto.price).toLocaleString("ru-RU")} ₽</a>` : ""}</div></div>
 <div class="history" role="log">${c.history.map(message).join("")}${c.pending.length ? "<p>Печатает…</p>" : ""}</div>
 ${c.pending.length ? "" : `<div class="choices">${deadline}${choices.length ? (blocked ? "Недостаточно времени до конца дня." + (s.day < game.days ? '<button data-check="tomorrow">Перейти на следующий день</button>' : "") : (charge ? "<p>Первый вопрос займёт 15 минут</p>" : "") + choices.map((o) => `<button data-reply="${o.id}" data-chat="${id}">${o.text}</button>`).join("")) : "Разговор завершён"}</div>`}</div>`;
 }
@@ -70,7 +72,7 @@ export function chats(s, id) {
     .sort((a, b) => b[1].order - a[1].order)
     .map(([key, c]) => {
       const last = c.history.at(-1);
-      return `<a class="contact ${key === id ? "active" : ""}" href="#chats/${key}">${face(key)}<div><b>${name(key)}</b><p>${c.pending.length ? "Печатает…" : (last?.out ? "Вы: " : "") + escape(last?.text ?? "")}</p></div><div>${last ? time(last) : ""}${c.unread ? `<i>${c.unread}</i>` : ""}</div></a>`;
+      return `<a class="contact ${key === id ? "active" : ""}" href="#chats/${key}">${face(key, s)}<div><b>${name(key, s)}</b><p>${c.pending.length ? "Печатает…" : (last?.out ? "Вы: " : "") + escape(last?.text ?? "")}</p></div><div>${last ? time(last) : ""}${c.unread ? `<i>${c.unread}</i>` : ""}</div></a>`;
     })
     .join("");
   return `<h1>Чаты</h1><section class="messenger ${active ? "opened" : ""}"><div class="contacts">${list}</div>${active ? thread(s, id) : "<p>Выберите переписку</p>"}</section>`;

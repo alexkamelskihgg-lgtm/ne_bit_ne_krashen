@@ -6,7 +6,7 @@ import cars from "../src/data/cars.json" with { type: "json" };
 test("Проверка версии и границ рабочего дня", () => {
   assert.ok(valid(initial()));
   for (const patch of [
-    { schemaVersion: 5 },
+    { schemaVersion: 6 },
     { day: 31 },
     { minute: 1261 },
     { minute: 539 },

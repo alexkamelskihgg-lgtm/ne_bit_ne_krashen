@@ -1,3 +1,13 @@
+import { nodes, cars, active, updateMarket } from "./rotation.js";
+import {
+  encounter,
+  extras,
+  updateFriends,
+  sideReply,
+  assistance,
+} from "./friends.js";
+import { profile, tones, react } from "./people.js";
+import { quick } from "./sales.js";
 import { buy, expand, complete, order } from "./garage.js";
 import {
   list,
@@ -8,10 +18,8 @@ import {
   sell,
 } from "./sales.js";
 import { inspect, receive } from "./inspection.js";
-import nodes from "../data/dialogues.json" with { type: "json" };
 import story from "../data/story.json" with { type: "json" };
 import game from "../data/game.json" with { type: "json" };
-import cars from "../data/cars.json" with { type: "json" };
 
 export function matches(s, when = {}) {
   const checks = {
@@ -41,7 +49,8 @@ function effects(s, e = {}, who) {
   for (const key of ["flag", "action", "evidence"])
     add(s[key === "evidence" ? key : key + "s"], e[key]);
   if (e.attitude) s.chats[who].attitude += e.attitude;
-  if (e.price !== undefined) s.prices[who] = e.price;
+  if (e.price !== undefined)
+    s.prices[who] = Math.min(e.price, s.prices[who] ?? Infinity);
   if (e.ending) s.ending = e.ending;
   if (e.start) enter(s, e.start, e.delay);
   if (e.trigger) emit(s, e.trigger);
@@ -96,13 +105,35 @@ function deliver(s) {
 }
 export function options(s, who) {
   const chat = s.chats[who];
+  if (
+    seller(who) &&
+    !active(
+      s,
+      cars.find((c) => c.id === who),
+    ) &&
+    !s.owned[who]
+  )
+    return [];
   if (!chat || chat.closed || chat.pending.length || s.ending) return [];
-  if (chat.buyer) return buyerOptions(s, chat.buyer);
+  const extra = extras(s, who);
+  if (chat.node === "friend") return extra;
+  if (chat.offended) return tones(chat);
+  if (chat.buyer)
+    return [
+      ...buyerOptions(s, chat.buyer),
+      ...(["offer", "question"].includes(chat.buyer.stage) ? tones(chat) : []),
+    ];
+
   const node = nodes[chat.node];
-  return (nodes[node.menu]?.options ?? node.options ?? []).filter(
+  const opts = (nodes[node.menu]?.options ?? node.options ?? []).filter(
     (o) =>
       (o.repeat || !s.answers.includes(who + ":" + o.id)) && matches(s, o.when),
   );
+  return [
+    ...opts,
+    ...(chat.person && opts.length ? tones(chat) : []),
+    ...extra,
+  ];
 }
 const seller = (id) => cars.some((c) => c.id === id);
 export function advance(s, amount) {
@@ -134,6 +165,8 @@ function reply(s, who, id) {
     },
     true,
   );
+  if (id.startsWith("side-")) return sideReply(s, who, id, advance);
+  if (react(s, chat, id)) return true;
   if (chat.buyer) {
     buyerReply(s, chat, id);
     emit(s, "buyer:" + id);
@@ -149,12 +182,38 @@ function reply(s, who, id) {
 
 export function act(s, type, id, value) {
   if (
+    ["open", "toggle", "contact", "buy", "inspect", "shar", "dan"].includes(
+      type,
+    ) &&
+    seller(id) &&
+    !s.owned[id] &&
+    !active(
+      s,
+      cars.find((c) => c.id === id),
+    )
+  )
+    return false;
+  if (!perform(s, type, id, value)) return false;
+  if (["nextDay", "reply"].includes(type)) updateMarket(s);
+  if (type === "nextDay") encounter(s);
+  if (!["read", "tick", "open", "toggle", "contact"].includes(type))
+    updateFriends(s, type, id, value);
+  return true;
+}
+function perform(s, type, id, value) {
+  if (
     s.ending ||
     s.finished ||
     (s.intro && type !== "start" && type !== "toggle")
   )
     return false;
   switch (type) {
+    case "shar":
+    case "dan":
+    case "scooter":
+      return assistance(s, type, id, advance);
+    case "quick":
+      return quick(s, id);
     case "buy":
       if (!buy(s, id, value, advance)) return false;
       emit(s, "buy:" + id);
@@ -198,6 +257,14 @@ export function act(s, type, id, value) {
     case "contact":
       if (!seller(id) || s.chats[id] || s.owned[id]) return false;
       enter(s, id + ".start");
+      s.chats[id].person = profile(
+        cars.findIndex((c) => c.id === id),
+        {},
+        {
+          name: cars.find((c) => c.id === id).seller,
+          gender: cars.find((c) => c.id === id).gender || "m",
+        },
+      );
       emit(s, "seller");
       break;
     case "reply":

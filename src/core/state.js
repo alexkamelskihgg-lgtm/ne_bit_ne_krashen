@@ -1,12 +1,21 @@
+import { nodes, updateMarket } from "../systems/rotation.js";
+import { updateFriends } from "../systems/friends.js";
+import { recoverSales } from "../systems/sales.js";
 import { importExpenses } from "../systems/garage.js";
 import { act, awards } from "../systems/story.js";
 import story from "../data/story.json" with { type: "json" };
-import nodes from "../data/dialogues.json" with { type: "json" };
 import game from "../data/game.json" with { type: "json" };
 const key = "nebit.campaign";
 export function initial() {
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
+    market: {},
+    away: {},
+    encounters: [],
+    peopleSerial: 0,
+    quests: {},
+    diplomas: 0,
+    parser: 0,
     owned: {},
     ledger: [],
     trades: [],
@@ -53,7 +62,11 @@ export function valid(s) {
             between(m.day, 1, game.days))),
     );
   return (
-    s?.schemaVersion === 4 &&
+    s?.schemaVersion === 5 &&
+    record(s.market) &&
+    record(s.away) &&
+    record(s.quests) &&
+    Array.isArray(s.encounters) &&
     record(s.owned) &&
     [s.trades, s.ledger, s.claims].every(Array.isArray) &&
     Object.values(s.owned).every(
@@ -83,7 +96,8 @@ export function valid(s) {
     Object.entries(s.chats).every(
       ([id, c]) =>
         c &&
-        (nodes[c.node]?.who === id ||
+        (c.node === "friend" ||
+          nodes[c.node]?.who === id ||
           (c.node === "buyer" &&
             c.buyer &&
             s.owned[c.buyer.id]?.contacts.includes(id))) &&
@@ -104,14 +118,23 @@ export function valid(s) {
 }
 const metaKey = "nebit.meta";
 export function migrate(data) {
-  if ([1, 2, 3].includes(data?.schemaVersion)) {
-    const upgraded = { ...initial(), ...data, schemaVersion: 4 };
+  if ([1, 2, 3, 4].includes(data?.schemaVersion)) {
+    const upgraded = { ...initial(), ...data, schemaVersion: 5 };
     if (data.schemaVersion === 3) importExpenses(upgraded);
+    if (data.schemaVersion === 4) {
+      upgraded.peopleSerial = Object.values(upgraded.chats).filter(
+        (c) => c.buyer,
+      ).length;
+      recoverSales(upgraded);
+    }
+    updateMarket(upgraded);
     if (!valid(upgraded)) throw Error();
     if (data.schemaVersion === 1) act(upgraded, "start");
+    if (!upgraded.finished) updateFriends(upgraded, "load");
     return upgraded;
   }
   if (!valid(data)) throw Error();
+  recoverSales(data);
   return data;
 }
 export function createStore(warn, notify = () => {}) {
@@ -144,7 +167,7 @@ export function createStore(warn, notify = () => {}) {
     else {
       const data = JSON.parse(raw);
       state = migrate(data);
-      if (data.schemaVersion !== 4) save(state);
+      if (data.schemaVersion !== 5) save(state);
     }
   } catch {
     warn(

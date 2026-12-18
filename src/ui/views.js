@@ -20,7 +20,7 @@ export const sections = {
   market: ["Рынок", CarFront],
   chats: ["Чаты", MessageCircle, "Здесь появятся переписки с продавцами."],
   garage: ["Гараж", Warehouse, "Купленных автомобилей пока нет."],
-  friends: ["Друзья", Users, "Здесь появятся ваши друзья."],
+  friends: ["Друзья", Users],
   profile: ["Профиль", UserRound],
 };
 export const icon = (i) => createElement(i).outerHTML;

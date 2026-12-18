@@ -222,6 +222,86 @@
       "when": {
         "flag": "trade:kei"
       }
+    },
+    {
+      "id": "social-prototype",
+      "title": "В продакшен без тестов",
+      "description": "Получить прототип SlayAutoParser",
+      "icon": "💻",
+      "secret": false,
+      "when": {
+        "flag": "prototype"
+      }
+    },
+    {
+      "id": "social-quest-vov:done",
+      "title": "Ягерный инвестор",
+      "description": "Закрыть инвестиционную сделку",
+      "icon": "🃏",
+      "secret": false,
+      "when": {
+        "flag": "quest-vov:done"
+      }
+    },
+    {
+      "id": "social-quest-igor:done",
+      "title": "Игорь, напечатай",
+      "description": "Установить напечатанную деталь",
+      "icon": "⚙️",
+      "secret": false,
+      "when": {
+        "flag": "quest-igor:done"
+      }
+    },
+    {
+      "id": "social-quest-shar:done",
+      "title": "Она не такая",
+      "description": "Подобрать машину Шарето",
+      "icon": "🚕",
+      "secret": false,
+      "when": {
+        "flag": "quest-shar:done"
+      }
+    },
+    {
+      "id": "social-quest-alex:done",
+      "title": "С ап дипломс",
+      "description": "Выполнить заказ Алексосия",
+      "icon": "🎓",
+      "secret": false,
+      "when": {
+        "flag": "quest-alex:done"
+      }
+    },
+    {
+      "id": "social-party",
+      "title": "Фулл пати",
+      "description": "Выполнить задание каждого друга",
+      "icon": "🎉",
+      "secret": false,
+      "when": {
+        "flag": "party"
+      }
+    },
+    {
+      "id": "social-rage",
+      "title": "Рейджбайт успешен",
+      "description": "Спровоцировать реакцию без угроз",
+      "icon": "🌶️",
+      "secret": false,
+      "when": {
+        "flag": "rage"
+      }
+    },
+    {
+      "id": "social-scooter",
+      "title": "Самокат — контрпик",
+      "description": "Открыть секретное объявление парсера",
+      "icon": "🛴",
+      "secret": true,
+      "when": {
+        "flag": "scooter"
+      }
     }
   ],
   "endings": {

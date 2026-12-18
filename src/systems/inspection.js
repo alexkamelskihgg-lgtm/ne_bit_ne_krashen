@@ -1,7 +1,5 @@
+import { vehicles, reports, cars } from "./rotation.js";
 import { pay } from "./garage.js";
-import vehicles from "../data/vehicles.json" with { type: "json" };
-import reports from "../data/reports.json" with { type: "json" };
-import cars from "../data/cars.json" with { type: "json" };
 import balance from "../data/balance.json" with { type: "json" };
 import game from "../data/game.json" with { type: "json" };
 

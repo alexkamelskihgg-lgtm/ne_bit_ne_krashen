@@ -1,3 +1,4 @@
+import { loanInfo } from "./friends.js";
 import {
   car,
   asking,
@@ -46,7 +47,7 @@ const range = (s, id) =>
     .map((n) => money(Math.round((valuation(s, id) * n) / 1000) * 1000))
     .join(" – ");
 const contact = (s, k) =>
-  `<a class="trade" href="#chats/${k}">${buyerName(k)} · ${s.chats[k].closed ? "Завершено" : s.chats[k].buyer.stage === "agreed" ? "Договорились" : "Открыть чат"}</a>`;
+  `<a class="trade" href="#chats/${k}">${buyerName(k, s)} · ${s.chats[k].closed ? "Завершено" : s.chats[k].buyer.stage === "agreed" ? "Договорились" : "Открыть чат"}</a>`;
 const status = (s, o) =>
   o.sold
     ? "Продан"
@@ -105,7 +106,7 @@ function summary(s) {
       .filter((id) => s.owned[id].ad)
       .map(title)
       .join(", ") || "—",
-  )}${line("Открытые переговоры", pending.map(([key, c]) => buyerName(key) + " · " + car(c.buyer.id).model + (c.buyer.stage === "agreed" ? " (договорились)" : "")).join(", ") || "—")}<p>Предложения с ограниченным сроком могут истечь.</p>`;
+  )}${line("Открытые переговоры", pending.map(([key, c]) => buyerName(key, s) + " · " + car(c.buyer.id).model + (c.buyer.stage === "agreed" ? " (договорились)" : "")).join(", ") || "—")}<p>Предложения с ограниченным сроком могут истечь.</p>`;
 }
 function breakdown(price, c) {
   return (
@@ -137,16 +138,16 @@ function jobControls(s, o) {
             ? "До завершения с учётом очереди · " + duration(job.due - now(s))
             : o.ad
               ? "Снимите объявление для ремонта"
-              : ["self", "service"]
+              : ["self", "service", "dima", "printed"]
                   .map((method) => {
-                    const spec = work(d, method);
+                    const spec = work(d, method, s, o.id);
                     if (!spec) return "";
                     const reason =
                       spec.cost > s.cash
                         ? "Не хватает денег"
-                        : method === "self" && o.jobs.length
+                        : method !== "service" && o.jobs.length
                           ? "Машина в сервисе"
-                          : method === "self" &&
+                          : method !== "service" &&
                               s.minute + spec.minutes > game.end
                             ? "Не хватит времени"
                             : (o.jobs.at(-1)?.due ?? now(s)) + spec.minutes >
@@ -155,7 +156,7 @@ function jobControls(s, o) {
                               : "";
                     return button(
                       method,
-                      (method === "self" ? "Самому" : "Сервис") +
+                      methodName(method) +
                         " · " +
                         money(spec.cost) +
                         " · " +
@@ -181,7 +182,7 @@ ${
           .filter((d) => o.ad.disclosed.includes(d.id))
           .map((d) => d.description)
           .join(", ") || "Недостатки не указаны"
-      }</p><p>Покупатели напишут в игровое время.</p>${button("wait", "Подождать 2 ч", 120, s.minute + 120 > game.end)}</section>`
+      }</p><p>Покупатели напишут в игровое время. Нет откликов? Попробуйте снизить цену или запросите срочный выкуп со скидкой.</p>${button("quick", "Запросить выкуп", id, o.quickDay === s.day)}${button("wait", "Подождать 2 ч", 120, s.minute + 120 > game.end)}</section>`
     : ""
 }
 ${
@@ -195,7 +196,7 @@ ${
       "</section>"
     : ""
 }
-<section class="business"><h2>Ремонт</h2>${o.sold ? "" : jobControls(s, o)}${o.repairs.map((j) => line(j.description + " · " + (j.method === "self" ? "самостоятельно" : "сервис"), money(j.cost))).join("")}</section>`;
+<section class="business"><h2>Ремонт</h2>${o.sold ? "" : jobControls(s, o)}${o.repairs.map((j) => line(j.description + " · " + methodName(j.method), money(j.cost))).join("")}</section>`;
 }
 export function editor(s, id) {
   const o = s.owned[id],
@@ -226,7 +227,7 @@ export function editor(s, id) {
 export function finances(s) {
   const r = stats(s),
     deal = (d) => (d ? car(d.id).model + " · " + money(d.profit) : "—");
-  return `<section class="business"><h2>Финансы кампании</h2>${line("Свободные деньги", money(s.cash))}${line("Оценка имущества", money(r.assets))}${line("Куплено / продано", Object.keys(s.owned).length + " / " + r.sales.length)}${line("Все расходы", money(r.expenses))}${line("Выручка", money(r.revenue))}${line("Прибыль по закрытым сделкам", money(r.profit))}${line("Лучшая сделка", deal(r.best))}${line("Самый большой убыток", deal(r.worst))}${line("Завершено ремонтов", r.repairs)}${line("Успешные / сорванные сделки", r.sales.length + " / " + s.failed)}
+  return `<section class="business"><h2>Финансы кампании</h2>${loanInfo(s)}${line("Свободные деньги", money(s.cash))}${line("Оценка имущества", money(r.assets))}${line("Куплено / продано", Object.keys(s.owned).length + " / " + r.sales.length)}${line("Все расходы", money(r.expenses))}${line("Выручка", money(r.revenue))}${line("Прибыль по закрытым сделкам", money(r.profit))}${line("Лучшая сделка", deal(r.best))}${line("Самый большой убыток", deal(r.worst))}${line("Завершено ремонтов", r.repairs)}${line("Успешные / сорванные сделки", r.sales.length + " / " + s.failed)}
  <details><summary>Журнал операций · ${s.ledger.length}</summary>${s.ledger
    .slice()
    .reverse()
@@ -279,6 +280,7 @@ export function tradeAction(store, render, key, ref) {
     if (route) location.hash = route;
     render();
   }
+  if (key === "quick") return apply("quick", ref);
   if (key === "wait") return apply("wait", Number(ref));
   let html, go;
   if (key === "day") {
@@ -303,21 +305,27 @@ export function tradeAction(store, render, key, ref) {
       "<h2>" +
       title(b.id) +
       "</h2><p>Оформление займёт 1 час.</p>" +
-      breakdown(b.offer, costs(s, b.id));
+      breakdown(b.offer, costs(s, b.id)) +
+      (s.loan?.id === b.id
+        ? "<p>Доля Вовчика из этой прибыли: " +
+          money(
+            Math.floor(
+              Math.max(0, b.offer - costs(s, b.id).total) * s.loan.rate,
+            ),
+          ) +
+          "</p>"
+        : "");
     if (s.minute + balance.sale > game.end)
       html += "<p>Не хватит времени. Завершите рабочий день.</p>";
     else go = () => apply("sell", ref, b.offer, "garage/" + b.id);
   } else {
     const d = known(s, id).find((d) => d.id === ref);
-    const spec = work(d, key);
+    const spec = work(d, key, s, id);
     html =
       "<h2>" +
       d.description +
       "</h2>" +
-      line(
-        key === "self" ? "Самостоятельно" : "Сервис",
-        duration(spec.minutes),
-      ) +
+      line(methodName(key), duration(spec.minutes)) +
       line("Списать сейчас", money(spec.cost));
     go = () => apply("order", id, { method: key, issue: ref });
   }
@@ -337,4 +345,13 @@ export function tradeAction(store, render, key, ref) {
   dialog.onclose = () => dialog.remove();
   document.body.append(dialog);
   dialog.showModal();
+}
+
+function methodName(key) {
+  return {
+    self: "Самому",
+    service: "Сервис",
+    dima: "С Димоном",
+    printed: "Деталь Игоря",
+  }[key];
 }

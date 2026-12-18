@@ -1,6 +1,7 @@
+import { ready } from "../systems/friends.js";
+import { vehicles } from "../systems/rotation.js";
 import { file, quote, tools, zones } from "../systems/inspection.js";
 import balance from "../data/balance.json";
-import vehicles from "../data/vehicles.json";
 import { icon } from "./views.js";
 import { ArrowLeft, NotebookPen, CarFront, FileSearch, Bookmark } from "lucide";
 const num = (n) => n.toLocaleString("ru-RU");
@@ -109,7 +110,7 @@ ${keys.map((k) => note(f, k)).join("") || "<p>Проверок пока нет</
 export function checklist(s, c) {
   const id = c.id,
     f = file(s, id);
-  return `<div class="verify"><section><h2>${icon(FileSearch)} Проверка автомобиля</h2>
+  return `<div class="verify">${s.quests.shar?.status === "active" && !s.owned[id] ? '<button class="trade" data-social="shar" data-ref="' + id + '">Предложить Шарето</button>' : ""}<section><h2>${icon(FileSearch)} Проверка автомобиля</h2>
 <p>Владельцев по объявлению: ${c.owners} · Ориентир для исправной машины: ${money(vehicles[id].market)}</p>
 <div class="checks">${f.numbers.map((code) => action(s, id, "report", "небит.Отчёт · " + code, code)).join("") || (s.owned[id] ? "" : `<a href="#chats/${id}" class="check"><b>небит.Отчёт</b><span>Запросить номер у продавца →</span></a>`)}
 ${f.arrived ? `<a href="#market/${id}/inspect" class="check"><b>Открыть осмотр</b><span>Вы на месте →</span></a>` : f.results.appointment ? action(s, id, "travel", "Поехать на осмотр") : `<a href="#chats/${id}" class="check"><b>Личный осмотр</b><span>Договориться в чате →</span></a>`}</div></section>${notebook(s, c)}</div>`;
@@ -151,7 +152,7 @@ export function inspection(s, c, key, code) {
     );
   if (!f.arrived) return "";
   const selected = known(f, key) && label(key);
-  return `${back}<div class="verify"><h1>Осмотр автомобиля</h1>${s.owned[id]?.repairs.length ? "<p>Сохранённые результаты отражают состояние на дату проверки. Выполненные работы указаны в гараже.</p>" : ""}
+  return `${back}<div class="verify"><h1>Осмотр автомобиля</h1>${["done", "active"].includes(s.quests.dan?.status) && ready(s, "dan") && !s.owned[id] && !f.results.dan ? '<button class="trade" data-social="dan" data-ref="' + id + '">Позвать Данича · 30 мин, до 18:00</button>' : ""}${s.owned[id]?.repairs.length ? "<p>Сохранённые результаты отражают состояние на дату проверки. Выполненные работы указаны в гараже.</p>" : ""}
 <section class="inspect"><div><h2>${icon(CarFront)} Визуальный осмотр</h2><p>Выберите зону · ${balance.visual} мин за первую проверку</p>${diagram(f)}</div>
 <div class="checks">${Object.keys(positions)
     .map((k, i) => action(s, id, k, i + 1 + ". " + zones[k]))

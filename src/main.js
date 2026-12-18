@@ -1,3 +1,5 @@
+import { cars as catalog, active } from "./systems/rotation.js";
+import { social } from "./ui/friends.js";
 import {
   garage,
   ownedPage,
@@ -15,7 +17,6 @@ import "./inspection.css";
 import "./style.css";
 import { chats, splash, notify, trophies } from "./ui/chat.js";
 import "./chat.css";
-import catalog from "./data/cars.json";
 import { createStore } from "./core/state.js";
 import { selectCars } from "./systems/market.js";
 import {
@@ -38,7 +39,9 @@ let filters = { starred: false, sort: "" };
 function results() {
   const favorites = store.state.favorites;
   const all = selectCars(
-    listings().filter((c) => !store.state.owned[c.id]),
+    listings()
+      .filter((c) => active(store.state, c))
+      .sort((a, b) => (b.from || 1) - (a.from || 1)),
     { ...filters, starred: false },
     favorites,
   );
@@ -123,6 +126,7 @@ function render(navigation = false) {
       finances(s) +
       '<button class="primary" id="reset">Новая кампания</button>';
   else if (locked) $("main").innerHTML = splash(s);
+  else if (page === "friends") $("main").innerHTML = social(s);
   else if (page === "chats") {
     $("main").innerHTML = chats(s, id);
     const log = $(".history");
@@ -142,6 +146,13 @@ function render(navigation = false) {
     $("main").innerHTML =
       other(page, s) +
       (page === "profile" ? finances(s) + trophies(store.meta) : "");
+  else if (car && !s.owned[id] && !active(s, car))
+    $("main").innerHTML =
+      "<h1>" +
+      (s.market[id]?.status === "sold"
+        ? "Машина продана"
+        : "Объявление недоступно") +
+      '</h1><a href="#market">К рынку</a>';
   else if (car) {
     const view =
       screen === "inspect"
@@ -201,6 +212,14 @@ function check({ check: key, code }) {
 $("main").onclick = (e) => {
   const button = e.target.closest("button");
   if (!button) return;
+  if (button.dataset.social) {
+    const kind = button.dataset.social;
+    if (!store.dispatch(kind, button.dataset.ref))
+      return alert("Проверьте доступность друга и время встречи.");
+    if (kind !== "scooter") location.hash = "chats/" + kind;
+    render();
+    return;
+  }
   if (button.dataset.trade)
     return tradeAction(store, render, button.dataset.trade, button.dataset.ref);
   if (button.dataset.reply === "sign")

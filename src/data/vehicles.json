@@ -97,6 +97,16 @@
         "cost": 38000,
         "methods": ["service"],
         "after": { "drive": "Сцепление работает без пробуксовки." }
+      },
+      {
+        "id": "focus-Декор",
+        "category": "Декор",
+        "decorative": true,
+        "severity": "Незначительный дефект",
+        "description": "Треснула декоративная накладка консоли",
+        "cost": 3500,
+        "methods": ["cabin"],
+        "work": [120, 120, 0.6]
       }
     ],
     "visual": {
@@ -155,6 +165,16 @@
         "methods": ["left", "service"],
         "after": { "left": "Кромка арки обработана." },
         "disclosedBy": "на арке есть ржавчина"
+      },
+      {
+        "id": "corolla-Декор",
+        "category": "Декор",
+        "decorative": true,
+        "severity": "Незначительный дефект",
+        "description": "Треснула декоративная накладка консоли",
+        "cost": 3500,
+        "methods": ["cabin"],
+        "work": [120, 120, 0.6]
       }
     ],
     "visual": {

@@ -172,3 +172,14 @@ dialog::backdrop {
     font-size: 13px;
   }
 }
+.buddies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  column-gap: 18px;
+}
+.buddies .person {
+  padding: 0 0 14px;
+}
+.buddies section {
+  grid-column: auto;
+}
