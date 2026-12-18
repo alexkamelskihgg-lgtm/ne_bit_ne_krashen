@@ -302,6 +302,66 @@
       "when": {
         "flag": "scooter"
       }
+    },
+    {
+      "id": "captcha",
+      "title": "Пройди капчу, брат",
+      "description": "Вывести Константина на чистую воду",
+      "icon": "🏆",
+      "secret": true,
+      "when": {
+        "flag": "captcha"
+      }
+    },
+    {
+      "id": "fair",
+      "title": "30 февраля",
+      "description": "Получить приглашение Игоря",
+      "icon": "🏆",
+      "secret": true,
+      "when": {
+        "flag": "fair"
+      }
+    },
+    {
+      "id": "busy",
+      "title": "Вечно занятой",
+      "description": "Пять раз отказаться от Валоранта",
+      "icon": "🏆",
+      "secret": true,
+      "when": {
+        "flag": "busy"
+      }
+    },
+    {
+      "id": "meat",
+      "title": "Мясо!",
+      "description": "Купить Pajero Мясника",
+      "icon": "🏆",
+      "secret": true,
+      "when": {
+        "flag": "meat"
+      }
+    },
+    {
+      "id": "mundo",
+      "title": "Мундо едет куда хочет",
+      "description": "Купить Challenger у Доктора",
+      "icon": "🏆",
+      "secret": true,
+      "when": {
+        "flag": "mundo"
+      }
+    },
+    {
+      "id": "tofu",
+      "title": "Это была доставка тофу",
+      "description": "Узнать историю Trueno",
+      "icon": "🏆",
+      "secret": true,
+      "when": {
+        "flag": "tofu"
+      }
     }
   ],
   "endings": {

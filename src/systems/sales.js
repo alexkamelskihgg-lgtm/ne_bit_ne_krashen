@@ -94,7 +94,7 @@ function lead(s, o, reserve = false) {
 
   const index = reserve ? 2 : o.round % buyers.length;
   o.round++;
-  const npc = candidate(s, index);
+  const npc = candidate(s, index, id);
   if (!npc) return false;
   const preferred = npc.body === car(id).body;
   const value = valuation(s, id, true);
@@ -112,8 +112,10 @@ function lead(s, o, reserve = false) {
     (ad.price > budget * interest ||
       ad.price > budget * 1.35 ||
       (!ad.negotiable && ad.price > budget))
-  )
+  ) {
+    s.peopleSerial = npc.serial + 1;
     return;
+  }
   const key = "buyer-" + index + "-" + id + "-" + o.round;
   const offer = reserve
     ? Math.min(ad.price, budget, Math.floor(value * 0.72))
@@ -157,6 +159,11 @@ function lead(s, o, reserve = false) {
         ? "Срочный выкуп за " + rub(offer) + ". Оформим сегодня?"
         : npc.line),
   );
+  if (!reserve && npc.npc === 101) {
+    chat.repeatQuestion = true;
+    incoming(s, chat, "Нашёл запрет регистрационных действий.");
+    incoming(s, chat, npc.line);
+  }
   return true;
 }
 export function quick(s, id) {
@@ -172,7 +179,7 @@ export function quick(s, id) {
   o.quickDay = s.day;
   return true;
 }
-export function recoverSales(s) {
+export function recoverSales(s, run = true) {
   s.peopleSerial ??= Object.values(s.chats).filter((c) => c.buyer).length;
   for (const [k, c] of Object.entries(s.chats)) {
     if (!c.buyer) {
@@ -206,7 +213,7 @@ export function recoverSales(s) {
     if (!Number.isFinite(o.ad.next) || o.ad.next > now(s) + balance.leadMinutes)
       o.ad.next = now(s);
   }
-  if (!s.finished && !s.ending) processSales(s);
+  if (run && !s.finished && !s.ending) processSales(s);
 }
 export function processSales(s) {
   for (const chat of Object.values(s.chats)) {
@@ -299,7 +306,12 @@ export function buyerOptions(s, b) {
 function propose(s, chat) {
   const b = chat.buyer;
   b.stage = "offer";
+  chat.discount = b.offer < s.owned[b.id].ad.price && !b.reserve;
   incoming(s, chat, talk(chat, "offer") + " " + rub(b.offer) + ". Подойдёт?");
+  if (chat.discount && chat.person.bargain >= 8) {
+    chat.extraDiscount = true;
+    incoming(s, chat, "А ещё на дорогу скинете?");
+  }
 }
 export function buyerReply(s, chat, choice) {
   const b = chat.buyer,

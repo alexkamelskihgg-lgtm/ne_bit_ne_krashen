@@ -5,10 +5,14 @@ import { importExpenses } from "../systems/garage.js";
 import { act, awards } from "../systems/story.js";
 import story from "../data/story.json" with { type: "json" };
 import game from "../data/game.json" with { type: "json" };
+import { syncContacts } from "../systems/contacts.js";
 const key = "nebit.campaign";
 export function initial() {
   return {
-    schemaVersion: 5,
+    schemaVersion: 6,
+    people: {},
+    sequence: 0,
+    anonymous: 100000,
     market: {},
     away: {},
     encounters: [],
@@ -62,7 +66,8 @@ export function valid(s) {
             between(m.day, 1, game.days))),
     );
   return (
-    s?.schemaVersion === 5 &&
+    s?.schemaVersion === 6 &&
+    record(s.people) &&
     record(s.market) &&
     record(s.away) &&
     record(s.quests) &&
@@ -118,23 +123,27 @@ export function valid(s) {
 }
 const metaKey = "nebit.meta";
 export function migrate(data) {
-  if ([1, 2, 3, 4].includes(data?.schemaVersion)) {
-    const upgraded = { ...initial(), ...data, schemaVersion: 5 };
+  if ([1, 2, 3, 4, 5].includes(data?.schemaVersion)) {
+    const upgraded = { ...initial(), ...data, schemaVersion: 6 };
     if (data.schemaVersion === 3) importExpenses(upgraded);
-    if (data.schemaVersion === 4) {
-      upgraded.peopleSerial = Object.values(upgraded.chats).filter(
-        (c) => c.buyer,
-      ).length;
-      recoverSales(upgraded);
+    if (data.schemaVersion >= 4) {
+      upgraded.peopleSerial =
+        data.peopleSerial ??
+        Object.values(upgraded.chats).filter((c) => c.buyer).length;
+      recoverSales(upgraded, false);
     }
+    syncContacts(upgraded, data.schemaVersion);
+    if (data.schemaVersion >= 4) recoverSales(upgraded);
     updateMarket(upgraded);
     if (!valid(upgraded)) throw Error();
     if (data.schemaVersion === 1) act(upgraded, "start");
     if (!upgraded.finished) updateFriends(upgraded, "load");
+    syncContacts(upgraded);
     return upgraded;
   }
   if (!valid(data)) throw Error();
   recoverSales(data);
+  syncContacts(data);
   return data;
 }
 export function createStore(warn, notify = () => {}) {
@@ -167,7 +176,7 @@ export function createStore(warn, notify = () => {}) {
     else {
       const data = JSON.parse(raw);
       state = migrate(data);
-      if (data.schemaVersion !== 5) save(state);
+      if (data.schemaVersion !== 6) save(state);
     }
   } catch {
     warn(

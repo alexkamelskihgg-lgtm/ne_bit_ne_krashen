@@ -1,3 +1,4 @@
+import voices from "../data/voices.json" with { type: "json" };
 import encounters from "../data/encounters.json" with { type: "json" };
 import { cars, vehicles, active } from "./rotation.js";
 import friends from "../data/friends.json" with { type: "json" };
@@ -41,6 +42,7 @@ export function updateFriends(s, type, id, value) {
     s.print.stage = "used";
     done(s, "igor", "Село с первого раза? Фантастика. Сохраню модель.");
   }
+  socialEvents(s, type, id, value);
   if (type === "load") {
     if (Object.keys(s.owned).length) flag(s, "firstCar");
     if (s.trades.some((t) => t.profit > 0)) flag(s, "firstProfit");
@@ -81,7 +83,7 @@ export function updateFriends(s, type, id, value) {
     }
     if (q?.status === "active" && q.deadline && q.deadline < s.day) {
       q.status = "failed";
-      send(s, w, "Уже не надо. Всё поменялось. Опять.");
+      send(s, w, "уже не надо все поменялось опять");
     }
   }
   if (type === "buy") {
@@ -152,6 +154,14 @@ export function updateFriends(s, type, id, value) {
     send(s, "igor", "Готово! Кромки зачистил, забирай.");
   }
   if (type === "order" && value.method === "dima") {
+    if (car(id).domestic && !s.flags.includes("culture")) {
+      flag(s, "culture");
+      send(
+        s,
+        "dima",
+        "Культурное обогащение. В Питер переехал, а в субботу опять отечественный автопром под окнами разбираю.",
+      );
+    }
     const lines = [
       "Ключ на десять нашёлся в холодильнике. Не спрашивай.",
       "Остался один болт. Шучу, это от табуретки.",
@@ -169,6 +179,17 @@ export function extras(s, w) {
   const add = (id, text) => a.push({ id: "side-" + id, text });
   if (s.invite?.day === s.day && s.invite.who === w && s.minute <= 1200)
     add("evening", "Залечу на час · 60 мин");
+  if (w === "katya" && s.valor === s.day) {
+    add("play", "Го, я с вами");
+    add("pass", "Не, сегодня без меня");
+    add("laterGame", "В другой раз");
+  }
+  if (
+    w === "igor" &&
+    s.flags.includes("date") &&
+    !s.flags.includes("askedDate")
+  )
+    add("date", "Погоди, что за 30 февраля?");
   if (!q) return a;
   if (q.status === "available") {
     add(
@@ -193,11 +214,11 @@ export function extras(s, w) {
       else add("upgrade", "Добавишь историю цен и совпадения?");
       break;
     case "katya":
-      add("love", "Хочу маленький кейкар для нас");
+      add("love", "Себе хочу кейкар. Давно мечтаю");
       add("later", "Сначала разберусь с бизнесом");
       break;
     case "shar":
-      if (q.step === 2) add("ok", "Хорошо, теперь ищу седан");
+      if (q.step === 2) add("ok", "А что случилось?");
       break;
     case "alex":
       if (s.cash < 200000 && s.diplomas < 3 && s.minute <= 960)
@@ -231,9 +252,39 @@ export function sideReply(s, w, choice, advance) {
   const q = s.quests[w],
     key = choice.slice(5),
     say = (t) => send(s, w, t);
+  if (["play", "pass", "laterGame"].includes(key)) {
+    delete s.valor;
+    if (key === "pass") {
+      s.refusals = (s.refusals || 0) + 1;
+      if (s.refusals >= 5) flag(s, "busy");
+    }
+    say(
+      {
+        play: "имба залетай мы ещё в лобби",
+        pass: "хорошо хорошо мы с девочками тогда",
+        laterGame: "ок напиши как освободишься",
+      }[key],
+    );
+    return true;
+  }
+  if (key === "date") {
+    flag(s, "askedDate");
+    say(
+      "Не знаю, о чём ты))) Лучше проверь примечания в двух свежих выписках.",
+    );
+    return true;
+  }
   if (key === "no" || key === "fold") {
     q.status = "declined";
-    say("Окей, без проблем.");
+    say(
+      w === "shar"
+        ? "лан мб потом"
+        : w === "rus"
+          ? "ок братан"
+          : w === "vov"
+            ? "Базарски, пас так пас."
+            : "Окей, без проблем.",
+    );
     return true;
   }
   if (key === "yes") {
@@ -245,13 +296,14 @@ export function sideReply(s, w, choice, advance) {
         rus: "ща сделаю… оно почему то самокаты парсит. Глянь лог в Друзьях.",
         vov: "250 тысяч на следующую покупку. Через семь дней верни вклад. Четверть чистого плюса заберу при продаже. Минус — без доли.",
         dima: "Выбирай работу в гараже. По нечётным после 15:00, я как раз со смены.",
-        dan: "Как доедешь, зови с экрана осмотра. До шести.",
+        dan: "Ща посмотрим вась. Зови с экрана осмотра до шести.",
         igor: "Только декор. Осмотри салон своей машины. Если нужна накладка — 900 ₽ и три часа.",
-        shar: "В объявлении жми «Предложить Шарето». Только ничего не покупай!",
+        shar: "жми предложить шарето в объявлении",
         alex: "Диплом на развес. Пять часов возни, и ты снова при деньгах.",
         katya: "Представь, что завтра можно просто сесть и поехать. На чём?",
       }[w],
     );
+    if (w === "shar") say("только денег за меня не вздумай отдавать");
     if (w === "rus") {
       s.parser = 1;
       flag(s, "prototype");
@@ -279,7 +331,11 @@ export function sideReply(s, w, choice, advance) {
       break;
     case "love":
       flag(s, "lovePlans");
-      done(s, w, "Договорились! Я выбираю музыку.");
+      done(
+        s,
+        w,
+        "Владик ну ты знаешь я кейкары не люблю)) себе бери если мечта а вместе давай что-нибудь стильное и побольше",
+      );
       break;
     case "later":
       done(s, w, "Без спешки. Давай хотя бы кофе вместе?");
@@ -322,8 +378,11 @@ export function sideReply(s, w, choice, advance) {
       else done(s, w, "Дипломный легит-чек пройден. Деньги отправил.");
       break;
     case "ok":
-      q.step = 3;
-      say("Спасибо! Седан до 600 тысяч, точно.");
+      q.step = 4;
+      say(
+        "я на рестораны и выставки ползарплаты слил а она сказала найдет получше",
+      );
+      say("короче опять пишет вернемся к черному купе скинь еще раз");
       break;
     default:
       if (key.startsWith("print:")) {
@@ -350,14 +409,15 @@ export function assistance(s, type, id, advance) {
       !advance(s, 30)
     )
       return false;
-    const text = {
-      passat: "Сверь пробег по датам. И на прогреве посмотри вентилятор.",
-      focus: "Проверь, как схватывает сцепление.",
-      sera: "Двери на холоде проверь, штука редкая.",
-      rio: "На скорости послушай колёса.",
-      mazda3: "Сверь номер прямо на машине.",
-      corolla: "Глянь кромки арок, особенно изнутри.",
-    }[car(id).base || id];
+    const text =
+      {
+        passat: "Сверь пробег по датам. И на прогреве посмотри вентилятор.",
+        focus: "Вась, проверь, как схватывает сцепление.",
+        sera: "Вась, двери на холоде проверь, штука редкая.",
+        rio: "На скорости послушай колёса.",
+        mazda3: "Сверь номер прямо на машине.",
+        corolla: "Глянь кромки арок, особенно изнутри.",
+      }[car(id).base || id] ?? car(id).advice;
     fact(s, id, "dan", "Данич", text, "Предположение");
     if (s.quests.dan.status === "done") send(s, "dan", text);
     else done(s, "dan", text);
@@ -366,28 +426,37 @@ export function assistance(s, type, id, advance) {
   if (type === "shar") {
     const q = s.quests.shar;
     if (q?.status !== "active") return false;
-    send(s, "shar", "Смотрю…", id);
-    if (q.step === 1 && car(id).body === "Купе" && asking(s, id) <= 850000) {
+    send(s, "shar", "ща гляну", id);
+    const coupe =
+      car(id).body === "Купе" &&
+      car(id).color === "Чёрный" &&
+      asking(s, id) <= 850000;
+    if (q.step === 1 && coupe) {
       q.step = 2;
+      send(s, "shar", "хотя погоди там уже не актуал походу отмена");
+    } else if (q.step === 4 && coupe) {
+      q.step = 3;
       send(
         s,
         "shar",
-        "Она не такая. Теперь нужен седан до 600 тысяч. И да, я про машину.",
+        "да это она но теперь нужен седан до 600к нос у купе как мой после перелома",
       );
     } else if (
-      q.step >= 2 &&
+      q.step === 3 &&
       car(id).body === "Седан" &&
       asking(s, id) <= 600000
     ) {
       q.optional = asking(s, id) < 550000;
-      done(s, "shar", "То что надо! Она, правда, уже уехала на метро.");
+      done(s, "shar", "то что надо она правда уже уехала на метро");
     } else
       send(
         s,
         "shar",
-        q.step === 1
-          ? "Нужно купе до 850 тысяч."
-          : "Седан до 600 тысяч, помнишь?",
+        q.step === 2
+          ? "погоди пока"
+          : q.step === 3
+            ? "седан до 600 помнишь"
+            : "черное купе до 850к",
       );
     return true;
   }
@@ -417,4 +486,104 @@ export function encounter(s) {
     s.market[lot.id].history.push({ day: s.day, price: s.prices[lot.id] });
   }
   send(s, e.who, e.text, e.link || e.discount || e.rare ? lot.id : null);
+}
+function socialEvents(s, type, id, value) {
+  if (type === "nextDay") {
+    if (s.day % 4 === 0) {
+      s.valor = s.day;
+      send(
+        s,
+        "katya",
+        [
+          "Владик, го в Валорант? мы с девочками собираемся",
+          "го в валорант нам пятого не хватает",
+          "Владик ты как на катку в валорант?",
+        ][(s.day / 4) % 3],
+      );
+    }
+    if (s.day >= 8 && s.parser >= 2 && !s.mmrDay) {
+      s.mmrDay = s.day;
+      send(
+        s,
+        "rus",
+        "пацанячий апдейт на сутки. выдал тачкам ммр по приколу, цену не трогал",
+      );
+    }
+    if (s.day === 21 && s.parser === 3)
+      send(
+        s,
+        "rus",
+        "братан на фотке в отражении мой волосатый лифчик. цензуру в следующий патч",
+      );
+    if (
+      s.day >= 10 &&
+      s.quests.igor?.status !== "declined" &&
+      !s.flags.includes("date")
+    ) {
+      flag(s, "date");
+      send(
+        s,
+        "igor",
+        "Так, я посмотрел модель. До 30 февраля принтер свободен.",
+      );
+    }
+  }
+  const intent =
+    type === "buy"
+      ? "buy"
+      : type === "sell"
+        ? s.trades.at(-1).profit > 0
+          ? "profit"
+          : s.trades.at(-1).profit < 0
+            ? "loss"
+            : null
+        : type === "order"
+          ? "repair"
+          : type === "inspect" && value.key === "report"
+            ? "report"
+            : null;
+  if (!intent || s.commentDay === s.day) return;
+  const pool = Object.keys(voices).filter(
+    (w) =>
+      s.chats[w] &&
+      s.quests[w]?.status !== "declined" &&
+      s.away[w] !== s.day &&
+      !(w === "rus" && !s.parser) &&
+      !(w === "shar" && s.quests.shar?.status === "active"),
+  );
+  if (!pool.length) return;
+  s.comments ??= {};
+  const count = s.comments[intent] ?? 0;
+  const w = pool
+    .slice(count % pool.length)
+    .concat(pool.slice(0, count % pool.length))
+    .find((k) => (s.comments[k + intent] ?? 0) < voices[k][intent].length);
+  if (!w) return;
+  const index = s.comments[w + intent] ?? 0;
+  send(s, w, voices[w][intent][index]);
+  s.comments[intent] = count + 1;
+  s.comments[w + intent] = index + 1;
+  s.commentDay = s.day;
+}
+export function fairDocument(s, who, item) {
+  if (
+    !car(who) ||
+    !item.document ||
+    !s.flags.includes("askedDate") ||
+    s.flags.includes("fair") ||
+    s.flags.includes("ticket:" + who)
+  )
+    return;
+  flag(s, "ticket:" + who);
+  const n = s.flags.filter((x) => x.startsWith("ticket:")).length;
+  item.document +=
+    n === 1
+      ? " · Грузовая отметка: декорации для Ярмарки слонов"
+      : " · Пункт разгрузки: Сибирь, река Секси";
+  if (n === 2) {
+    flag(s, "fair");
+    send(s, "igor", "Только никому про это не говори)))");
+    s.chats.igor.history.at(-1).document =
+      "Персональное приглашение • Элитная Ярмарка слонов • Сибирь, река Секси • 30 февраля";
+  }
 }

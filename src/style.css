@@ -546,3 +546,11 @@ dd {
   align-self: start;
   width: 100%;
 }
+.photo.sketch {
+  background: #e1e6e9;
+}
+.photo.sketch svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

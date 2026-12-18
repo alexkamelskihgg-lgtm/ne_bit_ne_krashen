@@ -42,8 +42,11 @@ export function market(brands) {
 <div class="row tabs"><button data-tab="all">Все объявления <small></small></button><button data-tab="saved">${icon(Heart)} Избранное <small></small></button><label class="sort">${icon(ArrowDownUp)}<select aria-label="Сортировка"><option value="">По умолчанию</option><option value="cheap">Сначала дешевле</option><option value="expensive">Сначала дороже</option><option value="mileage">По пробегу</option></select></label></div><div class="grid"></div>`;
 }
 const title = (c) => c.brand + " " + c.model + ", " + c.year;
+import { illustration } from "./illustration.js";
 export const photo = (c) =>
-  `<div class="photo" role="img" aria-label="${title(c)}" style="--x:${(c.photo % 3) * 50}%;--y:${Math.floor(c.photo / 3) * 100}%"></div>`;
+  c.photo >= 100
+    ? illustration(c)
+    : `<div class="photo" role="img" aria-label="${title(c)}" style="--x:${(c.photo % 3) * 50}%;--y:${Math.floor(c.photo / 3) * 100}%"></div>`;
 const like = (c, on, detail = false) => {
   const label = on ? "Убрать из избранного" : "В избранное";
   return `<button class="like" data-id="${c.id}" aria-pressed="${on}" aria-label="${label}: ${title(c)}">${icon(Heart)}${detail ? label : ""}</button>`;
@@ -55,7 +58,9 @@ export function detail(c, on) {
   return `<a class="back" href="#market">${icon(ArrowLeft)} К объявлениям</a><h1>${title(c)}</h1><section class="detail">${photo(c)}<div><strong>${money(c.price)}</strong><p>${c.city}</p>${like(c, on, true)}<a class="primary" href="#chats/${c.id}">Написать продавцу</a><dl>${Object.entries(
     {
       Поколение: c.generation,
+      ...(c.right ? { Руль: "Правый" } : {}),
       Кузов: c.body,
+      ...(c.color ? { Цвет: c.color } : {}),
       Пробег: num(c.mileage) + " км",
       Двигатель: c.engine + " л, бензин",
       Коробка: c.transmission,

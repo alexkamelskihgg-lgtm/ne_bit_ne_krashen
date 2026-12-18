@@ -1,3 +1,4 @@
+import { populate } from "./catalog.js";
 import originals from "../data/cars.json" with { type: "json" };
 import checks from "../data/vehicles.json" with { type: "json" };
 import history from "../data/reports.json" with { type: "json" };
@@ -49,6 +50,7 @@ for (let day = 2; day <= 30; day++) {
   first[0] = first[0].replace(/^(Здравствуйте|Добрый день|Привет)[!.] /, "");
   first.unshift(names.sellers[(cars.length - 1) % 10]);
 }
+populate({ cars, vehicles, reports, nodes });
 export function active(s, c) {
   return (
     !!c && !s.owned[c.id] && (!c.from || s.market[c.id]?.status === "active")

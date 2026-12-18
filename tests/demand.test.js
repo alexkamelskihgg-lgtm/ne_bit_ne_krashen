@@ -80,7 +80,7 @@ test("Лиза, извинение и согласование рода", () => 
   list(s, 500000);
   run(s, "wait", 120);
   const k = s.owned.corolla.contacts[0];
-  for (const id of ["snap", "sorry", "truth", "accept"]) run(s, "reply", k, id);
+  for (const id of ["truth", "snap", "sorry", "accept"]) run(s, "reply", k, id);
   assert.match(s.chats[k].history.at(-1).text, /Готова/);
 });
 test("Конфликт не закрывает объявление, другие покупатели приходят после блокировки", () => {
@@ -89,6 +89,7 @@ test("Конфликт не закрывает объявление, други�
   run(s, "wait", 120);
   const o = s.owned.corolla,
     k = o.contacts[0];
+  run(s, "reply", k, "truth");
   run(s, "reply", k, "snap");
   run(s, "reply", k, "insult");
   assert.ok(s.chats[k].blocked);

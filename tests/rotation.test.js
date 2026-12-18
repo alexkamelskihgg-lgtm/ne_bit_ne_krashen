@@ -74,7 +74,7 @@ test("Метапрогресс v4, друзья и новые награды б�
   ])
     delete s[field];
   const a = migrate(s);
-  assert.equal(a.schemaVersion, 5);
+  assert.equal(a.schemaVersion, 6);
   assert.equal(a.day, 12);
   run(a, "reply", "rus", "side-yes");
   run(a, "scooter");

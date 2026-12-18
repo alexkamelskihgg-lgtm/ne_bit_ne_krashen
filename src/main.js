@@ -106,7 +106,13 @@ function render(navigation = false) {
   document.body.classList.toggle("locked", locked);
   if (!locked) {
     if (page === "chats" && car) store.dispatch("contact", id);
-    if (page === "chats" && store.state.chats[id]?.unread)
+    if (
+      page === "chats" &&
+      store.state.chats[id] &&
+      Object.values(store.state.chats).some(
+        (c) => c.npc === store.state.chats[id].npc && c.unread,
+      )
+    )
       store.dispatch("read", id);
     if (page === "market" && car && navigation && !screen)
       store.dispatch("open", id);
@@ -129,6 +135,9 @@ function render(navigation = false) {
   else if (page === "friends") $("main").innerHTML = social(s);
   else if (page === "chats") {
     $("main").innerHTML = chats(s, id);
+    if ($("#negotiation"))
+      $("#negotiation").onchange = (e) =>
+        (location.hash = "chats/" + e.target.value);
     const log = $(".history");
     if (log) log.scrollTop = log.scrollHeight;
   } else if (

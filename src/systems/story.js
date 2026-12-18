@@ -1,12 +1,14 @@
 import { nodes, cars, active, updateMarket } from "./rotation.js";
 import {
+  fairDocument,
   encounter,
   extras,
   updateFriends,
   sideReply,
   assistance,
 } from "./friends.js";
-import { profile, tones, react } from "./people.js";
+import { sellerPerson, syncContacts } from "./contacts.js";
+import { phrase, tones, react } from "./people.js";
 import { quick } from "./sales.js";
 import { buy, expand, complete, order } from "./garage.js";
 import {
@@ -96,9 +98,12 @@ function deliver(s) {
       chat.delay--;
       continue;
     }
-    const item = chat.pending.shift();
+    const item = { ...chat.pending.shift() };
+    if (chat.person) item.text = phrase(chat.person, item.text);
+    fairDocument(s, nodes[chat.node].who, item);
     record(s, chat, item);
     receive(s, nodes[chat.node].who, item);
+    if (chat.node === "trueno.tech") add(s.flags, "tofu");
     const next = nodes[chat.node].then;
     if (!chat.pending.length && next) enter(s, next);
   }
@@ -130,7 +135,11 @@ export function options(s, who) {
       (o.repeat || !s.answers.includes(who + ":" + o.id)) && matches(s, o.when),
   );
   return [
-    ...opts,
+    ...opts.map((o) =>
+      o.id === "explain" && !s.answers.includes(who + ":crash")
+        ? { ...o, text: "В отчёте удар в лонжерон. Что тогда ремонтировали?" }
+        : o,
+    ),
     ...(chat.person && opts.length ? tones(chat) : []),
     ...extra,
   ];
@@ -194,10 +203,13 @@ export function act(s, type, id, value) {
   )
     return false;
   if (!perform(s, type, id, value)) return false;
-  if (["nextDay", "reply"].includes(type)) updateMarket(s);
+  if (type === "buy" && ["doctor", "pajero"].includes(id))
+    add(s.flags, id === "doctor" ? "mundo" : "meat");
+  if (["start", "nextDay", "reply"].includes(type)) updateMarket(s);
   if (type === "nextDay") encounter(s);
   if (!["read", "tick", "open", "toggle", "contact"].includes(type))
     updateFriends(s, type, id, value);
+  syncContacts(s);
   return true;
 }
 function perform(s, type, id, value) {
@@ -252,19 +264,15 @@ function perform(s, type, id, value) {
       break;
     case "read":
       if (!Object.hasOwn(s.chats, id)) return false;
-      s.chats[id].unread = 0;
+      for (const c of Object.values(s.chats))
+        if (c.npc === s.chats[id].npc) c.unread = 0;
       break;
     case "contact":
       if (!seller(id) || s.chats[id] || s.owned[id]) return false;
+      if (s.people[sellerPerson(cars.find((c) => c.id === id)).npc]?.blocked)
+        return false;
       enter(s, id + ".start");
-      s.chats[id].person = profile(
-        cars.findIndex((c) => c.id === id),
-        {},
-        {
-          name: cars.find((c) => c.id === id).seller,
-          gender: cars.find((c) => c.id === id).gender || "m",
-        },
-      );
+      s.chats[id].person = sellerPerson(cars.find((c) => c.id === id));
       emit(s, "seller");
       break;
     case "reply":

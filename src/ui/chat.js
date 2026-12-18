@@ -1,4 +1,5 @@
 import { cars } from "../systems/rotation.js";
+import { conversations } from "../systems/contacts.js";
 import friends from "../data/friends.json";
 import { now, span } from "../systems/garage.js";
 import { buyerName } from "../systems/sales.js";
@@ -16,6 +17,13 @@ import {
 const car = (id) => cars.find((c) => c.id === id);
 const name = (id, s) =>
   friends[id]?.name || story.names[id] || car(id)?.seller || buyerName(id, s);
+function contactName(id, s) {
+  const label = name(id, s);
+  const npc = s.chats[id].npc;
+  return Object.values(s.people).some((p) => p.name === label && p.npc !== npc)
+    ? label + " · №" + String(npc).padStart(4, "0")
+    : label;
+}
 const face = (id, s) =>
   `<span class="face ${car(id) ? "seller" : "friend"}">${name(id, s)[0]}</span>`;
 const time = (m) =>
@@ -50,7 +58,52 @@ function message(m) {
   const attachment = car(m.photo);
   return `<div class="bubble ${m.out ? "out" : ""}">${escape(m.text)}${attachment ? photo(attachment) : ""}${m.document ? `<details><summary>${icon(FileText)} Документ</summary>${escape(m.document)}</details>` : ""}${m.link === "market" || car(m.link) ? `<a href="#market${car(m.link) ? "/" + m.link : ""}">Открыть ${icon(ArrowUpRight)}</a>` : ""}<time title="День ${m.day}">${time(m)}</time></div>`;
 }
-function thread(s, id) {
+function thread(s, id, g) {
+  const label = (k) => {
+    const c = s.chats[k],
+      a = car(c.buyer?.id ?? k);
+    return a
+      ? (c.buyer ? "Продажа" : "Покупка") +
+          " · " +
+          a.brand +
+          " " +
+          a.model +
+          " · " +
+          a.year +
+          " · " +
+          (c.buyer ? "№" + k.split("-").at(-1) : a.seller)
+      : "";
+  };
+  let previous;
+  const history = g.messages
+    .map(({ key, m }) => {
+      const head =
+        previous !== key && label(key)
+          ? '<a class="topic" href="#chats/' + key + '">' + label(key) + "</a>"
+          : "";
+      previous = key;
+      return head + message(m);
+    })
+    .join("");
+  const tabs =
+    g.sessions.length > 1
+      ? '<select aria-label="Переговоры" id="negotiation">' +
+        g.sessions
+          .map(
+            (k) =>
+              '<option value="' +
+              k +
+              '" ' +
+              (k === id ? "selected" : "") +
+              ">" +
+              label(k) +
+              (s.chats[k].closed ? " · закрыто" : "") +
+              "</option>",
+          )
+          .join("") +
+        "</select>"
+      : "";
+
   const c = s.chats[id],
     auto = car(c.buyer?.id ?? id);
   const choices = options(s, id);
@@ -62,20 +115,23 @@ function thread(s, id) {
 
   const charge = auto && !c.buyer && c.paidDay !== s.day;
   const blocked = charge && s.minute + 15 > game.end;
-  return `<div class="thread"><div class="person"><a aria-label="Все чаты" href="#chats">${icon(ArrowLeft)}</a>${face(id, s)}<div><b>${name(id, s)}</b>${auto ? `<a href="#market/${auto.id}">${auto.brand} ${auto.model} · ${(s.owned[auto.id]?.ad?.price ?? s.prices[auto.id] ?? auto.price).toLocaleString("ru-RU")} ₽</a>` : ""}</div></div>
-<div class="history" role="log">${c.history.map(message).join("")}${c.pending.length ? "<p>Печатает…</p>" : ""}</div>
+  return `<div class="thread"><div class="person"><a aria-label="Все чаты" href="#chats">${icon(ArrowLeft)}</a>${face(id, s)}<div><b>${contactName(id, s)}</b>${tabs}${auto ? `<a href="#market/${auto.id}">${auto.brand} ${auto.model} · ${(s.owned[auto.id]?.ad?.price ?? s.prices[auto.id] ?? auto.price).toLocaleString("ru-RU")} ₽</a>` : ""}</div></div>
+<div class="history" role="log">${history}${c.pending.length ? "<p>Печатает…</p>" : ""}</div>
 ${c.pending.length ? "" : `<div class="choices">${deadline}${choices.length ? (blocked ? "Недостаточно времени до конца дня." + (s.day < game.days ? '<button data-check="tomorrow">Перейти на следующий день</button>' : "") : (charge ? "<p>Первый вопрос займёт 15 минут</p>" : "") + choices.map((o) => `<button data-reply="${o.id}" data-chat="${id}">${o.text}</button>`).join("")) : "Разговор завершён"}</div>`}</div>`;
 }
 export function chats(s, id) {
   const active = Object.hasOwn(s.chats, id);
-  const list = Object.entries(s.chats)
-    .sort((a, b) => b[1].order - a[1].order)
-    .map(([key, c]) => {
+  const groups = conversations(s);
+  const current = groups.find((g) => g.sessions.includes(id));
+  const list = groups
+    .map((g) => {
+      const key = g.key,
+        c = { ...s.chats[key], unread: g.unread };
       const last = c.history.at(-1);
-      return `<a class="contact ${key === id ? "active" : ""}" href="#chats/${key}">${face(key, s)}<div><b>${name(key, s)}</b><p>${c.pending.length ? "Печатает…" : (last?.out ? "Вы: " : "") + escape(last?.text ?? "")}</p></div><div>${last ? time(last) : ""}${c.unread ? `<i>${c.unread}</i>` : ""}</div></a>`;
+      return `<a class="contact ${g === current ? "active" : ""}" href="#chats/${key}">${face(key, s)}<div><b>${contactName(key, s)}</b><p>${c.pending.length ? "Печатает…" : (last?.out ? "Вы: " : "") + escape(last?.text ?? "")}</p></div><div>${last ? time(last) : ""}${c.unread ? `<i>${c.unread}</i>` : ""}</div></a>`;
     })
     .join("");
-  return `<h1>Чаты</h1><section class="messenger ${active ? "opened" : ""}"><div class="contacts">${list}</div>${active ? thread(s, id) : "<p>Выберите переписку</p>"}</section>`;
+  return `<h1>Чаты</h1><section class="messenger ${active ? "opened" : ""}"><div class="contacts">${list}</div>${active ? thread(s, id, current) : "<p>Выберите переписку</p>"}</section>`;
 }
 let timer;
 export function notify(a) {

@@ -275,3 +275,19 @@ nav i,
     margin: 12px auto;
   }
 }
+.topic {
+  display: block;
+  text-align: center;
+  padding: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.thread .person div {
+  min-width: 0;
+}
+#negotiation {
+  display: block;
+  max-width: 100%;
+  margin-top: 5px;
+  font-size: 13px;
+}

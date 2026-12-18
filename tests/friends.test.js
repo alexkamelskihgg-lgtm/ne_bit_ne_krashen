@@ -22,6 +22,8 @@ test("Парсер, побочный заказ и сохранение этап
   reply(s, "shar");
   run(s, "shar", "sera");
   s = migrate(JSON.parse(JSON.stringify(s)));
+  reply(s, "shar", "ok");
+  run(s, "shar", "sera");
   run(s, "shar", "corolla");
   assert.equal(s.quests.shar.status, "done");
   assert.equal(s.cash, 850000);
