@@ -1,3 +1,12 @@
+import { buy, expand, complete, order } from "./garage.js";
+import {
+  list,
+  withdraw,
+  processSales,
+  buyerOptions,
+  buyerReply,
+  sell,
+} from "./sales.js";
 import { inspect, receive } from "./inspection.js";
 import nodes from "../data/dialogues.json" with { type: "json" };
 import story from "../data/story.json" with { type: "json" };
@@ -20,7 +29,7 @@ export function matches(s, when = {}) {
     action: (v) => s.actions.includes(v),
     evidence: (v) => s.evidence.includes(v),
     ending: (v) => s.ending === v,
-    notOwned: (v) => !s.garage.includes(v),
+    notOwned: (v) => !s.garage.includes(v) && !s.owned[v],
   };
   return Object.entries(when).every(([key, v]) => checks[key]?.(v));
 }
@@ -88,6 +97,7 @@ function deliver(s) {
 export function options(s, who) {
   const chat = s.chats[who];
   if (!chat || chat.closed || chat.pending.length || s.ending) return [];
+  if (chat.buyer) return buyerOptions(s, chat.buyer);
   const node = nodes[chat.node];
   return (nodes[node.menu]?.options ?? node.options ?? []).filter(
     (o) =>
@@ -99,12 +109,14 @@ export function advance(s, amount) {
   if (!Number.isInteger(amount) || amount <= 0 || s.minute + amount > game.end)
     return false;
   s.minute += amount;
+  complete(s);
+  processSales(s);
   emit(s, "clock");
   return true;
 }
 function reply(s, who, id) {
   const option = options(s, who).find((o) => o.id === id);
-  if (!option) return false;
+  if (!option || id === "sign") return false;
   const chat = s.chats[who];
   if (seller(who) && chat.paidDay !== s.day) {
     if (!advance(s, 15)) return false;
@@ -122,6 +134,11 @@ function reply(s, who, id) {
     },
     true,
   );
+  if (chat.buyer) {
+    buyerReply(s, chat, id);
+    emit(s, "buyer:" + id);
+    return true;
+  }
   add(s.answers, who + ":" + id);
   effects(s, option.effects, who);
   if (option.next) enter(s, option.next);
@@ -131,8 +148,36 @@ function reply(s, who, id) {
 }
 
 export function act(s, type, id, value) {
-  if (s.ending) return false;
+  if (
+    s.ending ||
+    s.finished ||
+    (s.intro && type !== "start" && type !== "toggle")
+  )
+    return false;
   switch (type) {
+    case "buy":
+      if (!buy(s, id, value, advance)) return false;
+      emit(s, "buy:" + id);
+      break;
+    case "expand":
+      return expand(s, id);
+    case "order":
+      return order(s, id, value, advance);
+    case "list":
+      return list(s, id, value);
+    case "withdraw":
+      return withdraw(s, id);
+    case "sell":
+      if (!sell(s, id, value, advance)) return false;
+      emit(s, "sale:" + s.chats[id].buyer.id);
+      break;
+    case "wait":
+      return advance(s, id);
+    case "finish":
+      if (s.day !== game.days) return false;
+      if (s.minute < game.end) advance(s, game.end - s.minute);
+      s.finished = true;
+      break;
     case "inspect":
       if (!inspect(s, id, value, advance)) return false;
       emit(s, "inspect:" + id + ":" + value.key);
@@ -151,7 +196,7 @@ export function act(s, type, id, value) {
       s.chats[id].unread = 0;
       break;
     case "contact":
-      if (!seller(id) || s.chats[id]) return false;
+      if (!seller(id) || s.chats[id] || s.owned[id]) return false;
       enter(s, id + ".start");
       emit(s, "seller");
       break;
@@ -161,7 +206,7 @@ export function act(s, type, id, value) {
       emit(s, "open:" + id);
       break;
     case "toggle":
-      if (!seller(id)) return false;
+      if (!seller(id) || s.owned[id]) return false;
       if (s.favorites.includes(id))
         s.favorites = s.favorites.filter((v) => v !== id);
       else {
@@ -173,6 +218,8 @@ export function act(s, type, id, value) {
       if (s.day >= game.days) return false;
       s.day++;
       s.minute = game.start;
+      complete(s);
+      processSales(s);
       emit(s, "day");
       break;
     default:

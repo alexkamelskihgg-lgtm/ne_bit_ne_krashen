@@ -172,6 +172,56 @@
       "when": {
         "flag": "conditional"
       }
+    },
+    {
+      "id": "gain",
+      "title": "Кайфура",
+      "description": "Продать автомобиль с прибылью",
+      "icon": "💸",
+      "secret": false,
+      "when": {
+        "flag": "trade:gain"
+      }
+    },
+    {
+      "id": "loss",
+      "title": "Анлак",
+      "description": "Потерять на продаже больше 100 000 ₽",
+      "icon": "📉",
+      "secret": false,
+      "when": {
+        "flag": "trade:loss"
+      }
+    },
+    {
+      "id": "junk",
+      "title": "Сбрасывай шлак",
+      "description": "Продать машину с серьёзной неисправностью",
+      "icon": "🛞",
+      "secret": false,
+      "when": {
+        "flag": "trade:junk"
+      }
+    },
+    {
+      "id": "diy",
+      "title": "Холостяцкий автосервис",
+      "description": "Самостоятельно выполнить пять ремонтов",
+      "icon": "🛠️",
+      "secret": false,
+      "when": {
+        "flag": "trade:diy"
+      }
+    },
+    {
+      "id": "kei",
+      "title": "Маленькая машина большого человека",
+      "description": "Приобрести кейкар",
+      "icon": "🚙",
+      "secret": false,
+      "when": {
+        "flag": "trade:kei"
+      }
     }
   ],
   "endings": {

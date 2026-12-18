@@ -1,3 +1,4 @@
+import { pay } from "./garage.js";
 import vehicles from "../data/vehicles.json" with { type: "json" };
 import reports from "../data/reports.json" with { type: "json" };
 import cars from "../data/cars.json" with { type: "json" };
@@ -36,7 +37,15 @@ export function file(s, id) {
 function record(s, id) {
   return (s.checks[id] ??= file(s, id));
 }
-function fact(s, id, key, source, text, certainty = confirmed, related = []) {
+export function fact(
+  s,
+  id,
+  key,
+  source,
+  text,
+  certainty = confirmed,
+  related = [],
+) {
   const f = record(s, id);
   if (f.results[key]) return;
   const uid = id + ":" + key;
@@ -97,13 +106,15 @@ export function quote(s, id, key, code) {
     error = "";
   if (!Object.hasOwn(vehicles, id) || s.intro || s.ending)
     return { error: "Действие недоступно" };
+  if (s.owned[id]?.sold || s.owned[id]?.jobs.length)
+    return { error: "Машина недоступна" };
   if (key === "report") {
     if (!f.numbers.includes(code) || !Object.hasOwn(reports, code))
       error = "Нужен полный идентификатор";
     else if (s.reports[code]) error = "Уже оплачено";
     ({ minutes, cost } = balance.report);
   } else if (key === "travel") {
-    if (!f.results.appointment || f.arrived)
+    if (!f.results.appointment || f.arrived || s.owned[id])
       error = "Согласуйте встречу в чате";
     minutes = balance.travel[cars.find((c) => c.id === id).city];
   } else {
@@ -207,7 +218,8 @@ export function documents(c) {
 }
 
 export function inspect(s, id, { key, code }, advance) {
-  if (!Object.hasOwn(vehicles, id) || s.ending || s.intro) return false;
+  if (!Object.hasOwn(vehicles, id) || s.ending || s.intro || s.owned[id]?.sold)
+    return false;
   const f = file(s, id);
   if (key === "note") {
     if (!Object.hasOwn(f.results, code)) return false;
@@ -217,14 +229,33 @@ export function inspect(s, id, { key, code }, advance) {
   }
   if (key === "leave") {
     if (!f.arrived) return false;
+    if (s.owned[id]) return true;
     f.arrived = false;
     return true;
   }
   const { error, cost, minutes } = quote(s, id, key, code);
   if (error) return false;
-  const v = vehicles[id],
-    c = cars.find((a) => a.id === id);
-  if (key === "service" && v.refuses) {
+  const base = vehicles[id],
+    after = s.owned[id]?.after || {};
+  const v = {
+    ...base,
+    visual: { ...base.visual, ...after },
+    drive: after.drive ?? base.drive,
+    suspension: after.suspension ?? base.suspension,
+    scan: after.scan
+      ? {
+          ...base.scan,
+          temp: [83, 87, 89, 91, 89],
+          fan: "Включение в штатном режиме",
+          codes: [],
+          conditional: false,
+          condition: "Контроль после ремонта",
+          rpm: [980, 890, 840, 810, 800],
+        }
+      : base.scan,
+  };
+  const c = cars.find((a) => a.id === id);
+  if (key === "service" && v.refuses && !s.owned[id]) {
     flag(s, "serviceRefused:" + id);
     fact(
       s,
@@ -235,7 +266,17 @@ export function inspect(s, id, { key, code }, advance) {
     );
     return true;
   }
-  s.cash -= cost;
+  if (
+    cost &&
+    !pay(
+      s,
+      key,
+      -cost,
+      id,
+      key === "report" ? "небит.Отчёт · " + code : "Диагностика",
+    )
+  )
+    return false;
   if (minutes && !advance(s, minutes)) return false;
   if (key === "travel") {
     f.arrived = true;
@@ -246,7 +287,9 @@ export function inspect(s, id, { key, code }, advance) {
     return true;
   }
   const title = tools[key] || zones[key];
-  const issues = v.issues.filter((d) => d.methods.includes(key));
+  const issues = (s.owned[id]?.issues ?? v.issues).filter((d) =>
+    d.methods.includes(key),
+  );
   let text = v.visual[key],
     certainty = confirmed;
   switch (key) {

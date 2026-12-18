@@ -1,0 +1,174 @@
+.business {
+  overflow-wrap: anywhere;
+}
+.business .row,
+.toolbar,
+.daybar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.business .toolbar,
+.daybar {
+  margin-top: 16px;
+}
+.business .toolbar .primary {
+  margin: 0;
+}
+.trade {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: white;
+  font-size: 14px;
+  font-weight: 600;
+}
+.trade:hover {
+  color: var(--red);
+  border-color: #ed8e95;
+}
+.trade:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.daybar {
+  position: fixed;
+  left: 14px;
+  bottom: 22px;
+  width: calc(var(--rail) - 28px);
+  z-index: 3;
+}
+.daybar .trade {
+  width: 100%;
+}
+.daybar .trade:last-child {
+  background: var(--ink);
+  color: white;
+}
+.amount {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.amount span {
+  color: var(--muted);
+}
+.amount b {
+  text-align: right;
+}
+.asset {
+  display: grid;
+  grid-template-columns: minmax(200px, 32%) 1fr;
+  gap: 22px;
+  align-items: center;
+  padding: 18px 0;
+}
+.asset .photo {
+  border-radius: 8px;
+}
+.asset small {
+  color: var(--muted);
+}
+.repair {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.repair .trade,
+.business h2 ~ .trade {
+  margin: 4px;
+}
+.business summary {
+  cursor: pointer;
+  font-weight: bold;
+  margin: 20px 0;
+}
+dialog.business {
+  width: min(92vw, 510px);
+  border: 0;
+  border-radius: 12px;
+  padding: 24px;
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: #161b2966;
+}
+#listing {
+  display: grid;
+  grid-template-columns: 1fr;
+  padding: 0;
+  border: none;
+  gap: 18px;
+}
+#listing label {
+  font-size: 15px;
+}
+#listing textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  min-height: 105px;
+  border: 1px solid #d9dde3;
+  border-radius: 6px;
+  padding: 12px;
+  font: inherit;
+  font-weight: 400;
+}
+#listing input[type="checkbox"] {
+  display: inline-block;
+  appearance: auto;
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  accent-color: var(--red);
+  margin: 0 6px 0 0;
+}
+#listing button {
+  background: var(--red);
+  color: white;
+  margin: 0;
+}
+#listing p {
+  margin: 0;
+}
+.detail .trade {
+  margin-top: 12px;
+}
+@media (max-width: 900px), (max-height: 510px) {
+  .daybar {
+    position: static;
+    width: auto;
+    margin: 0 0 16px;
+  }
+  .daybar .trade {
+    flex: 1;
+    padding: 8px;
+    font-size: 13px;
+  }
+  .daybar:has(~ .opened) {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  .asset {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .asset small {
+    display: block;
+  }
+  .toolbar > * {
+    width: 100%;
+    justify-content: center;
+  }
+  .business .amount {
+    font-size: 13px;
+  }
+}

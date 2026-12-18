@@ -17,7 +17,13 @@
         "severity": "Серьёзный дефект",
         "cost": 14500,
         "methods": ["service"],
-        "contradicts": true
+        "contradicts": true,
+        "reveals": "passat-Мотор",
+        "after": {
+          "engine": "Уровень охлаждающей жидкости стабилен.",
+          "drive": "Температура стабильна, тормоза работают ровно.",
+          "scan": true
+        }
       },
       {
         "id": "passat-Кузов",
@@ -25,7 +31,9 @@
         "description": "Деформация передней силовой панели",
         "severity": "Серьёзный дефект",
         "cost": 66000,
-        "methods": ["service"]
+        "methods": ["service"],
+        "work": [1440, 0, 0],
+        "after": { "front": "Зазоры выровнены, остались следы снятия крыла." }
       },
       {
         "id": "passat-Салон",
@@ -33,7 +41,17 @@
         "description": "Износ обивки сиденья",
         "severity": "Естественный износ",
         "cost": 6000,
-        "methods": ["cabin"]
+        "methods": ["cabin"],
+        "after": { "cabin": "Обивка заменена, руль потёрт." }
+      },
+      {
+        "id": "passat-Мотор",
+        "category": "Мотор",
+        "description": "Повреждение головки блока после перегрева",
+        "severity": "Серьёзный дефект",
+        "cost": 125000,
+        "methods": ["coolingRepair", "buyer"],
+        "work": [2160, 0, 0]
       }
     ],
     "visual": {
@@ -57,7 +75,8 @@
       "condition": "После прогрева температура продолжает расти. Испытание остановлено."
     },
     "paint": [350, 960, 117, 131],
-    "suspension": "На вывешенном колесе заметен люфт. Нужен подъёмник."
+    "suspension": "На вывешенном колесе заметен люфт. Нужен подъёмник.",
+    "demand": 0.97
   },
   "focus": {
     "vin": "ИГРА-FF-012",
@@ -76,7 +95,8 @@
         "description": "Износ сцепления",
         "severity": "Дополнительная диагностика",
         "cost": 38000,
-        "methods": ["service"]
+        "methods": ["service"],
+        "after": { "drive": "Сцепление работает без пробуксовки." }
       }
     ],
     "visual": {
@@ -99,7 +119,8 @@
       "codes": []
     },
     "paint": [105, 126, 102, 115],
-    "suspension": "Втулки без трещин, люфта нет."
+    "suspension": "Втулки без трещин, люфта нет.",
+    "demand": 1.02
   },
   "corolla": {
     "vin": "ИГРА-TC-006",
@@ -118,7 +139,12 @@
         "description": "Течь задних амортизаторов",
         "severity": "Серьёзный дефект",
         "cost": 19500,
-        "methods": ["wheels", "service", "suspension"]
+        "methods": ["wheels", "service", "suspension"],
+        "after": {
+          "wheels": "Задние стойки сухие.",
+          "suspension": "Стойки без течей, на отбое тихо.",
+          "drive": "На неровностях тихо, торможение ровное."
+        }
       },
       {
         "id": "corolla-Кузов",
@@ -126,7 +152,9 @@
         "description": "Ржавчина на кромке арки",
         "severity": "Незначительный дефект",
         "cost": 11000,
-        "methods": ["left", "service"]
+        "methods": ["left", "service"],
+        "after": { "left": "Кромка арки обработана." },
+        "disclosedBy": "на арке есть ржавчина"
       }
     ],
     "visual": {
@@ -149,7 +177,8 @@
       "codes": []
     },
     "paint": [116, 121, 113, 108],
-    "suspension": "На отбое задние стойки стучат и текут."
+    "suspension": "На отбое задние стойки стучат и текут.",
+    "demand": 1.04
   },
   "mazda3": {
     "vin": "ИГРА-MZ-011",
@@ -168,7 +197,9 @@
         "description": "Повреждение покрытия арки",
         "severity": "Незначительный дефект",
         "cost": 12500,
-        "methods": ["right", "service"]
+        "methods": ["right", "service"],
+        "after": { "right": "Царапина устранена, заметен переход лака." },
+        "disclosedBy": "на арке зацепил столбик"
       }
     ],
     "visual": {
@@ -191,7 +222,8 @@
       "codes": []
     },
     "paint": [109, 115, 685, 310],
-    "suspension": "Втулки с поверхностными трещинами."
+    "suspension": "Втулки с поверхностными трещинами.",
+    "demand": 1
   },
   "rio": {
     "vin": "ИГРА-KR-014",
@@ -210,7 +242,11 @@
         "description": "Люфт правого переднего подшипника",
         "severity": "Серьёзный дефект",
         "cost": 9200,
-        "methods": ["service", "suspension"]
+        "methods": ["service", "suspension"],
+        "after": {
+          "wheels": "Колесо вращается тихо.",
+          "suspension": "Люфта колеса нет."
+        }
       },
       {
         "id": "rio-Зажигание",
@@ -218,7 +254,8 @@
         "description": "Пробой изоляции катушки второго цилиндра",
         "severity": "Серьёзный дефект",
         "cost": 8500,
-        "methods": ["service"]
+        "methods": ["service"],
+        "after": { "engine": "Разъём закреплён.", "scan": true }
       }
     ],
     "visual": {
@@ -246,7 +283,8 @@
       "conditional": true
     },
     "paint": [101, 96, 98, 105],
-    "suspension": "Люфт правого переднего колеса."
+    "suspension": "Люфт правого переднего колеса.",
+    "demand": 1.04
   },
   "sera": {
     "vin": "ИГРА-EXY10-091",
@@ -265,7 +303,8 @@
         "description": "Ослабленные упоры дверей",
         "severity": "Естественный износ",
         "cost": 23000,
-        "methods": ["left", "service"]
+        "methods": ["left", "service"],
+        "after": { "left": "Упоры держат дверь." }
       }
     ],
     "visual": {
@@ -288,6 +327,8 @@
       "codes": []
     },
     "paint": [235, 113, 108, 119],
-    "suspension": "Резинки задубели, люфта нет."
+    "suspension": "Резинки задубели, люфта нет.",
+    "demand": 0.94,
+    "rare": true
   }
 }

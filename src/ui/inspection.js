@@ -100,6 +100,7 @@ ${f.numbers
       `<details><summary>небит.Отчёт · ${safe(code)}</summary>${report(s.reports[code], code)}</details>`,
   )
   .join("")}
+${(f.oldScans || []).map((scan) => "<details><summary>SlayScan до ремонта</summary>" + scanner(scan) + "</details>").join("")}
 ${f.scan ? "<details><summary>Данные SlayScan</summary>" + scanner(f.scan) + "</details>" : ""}
 ${f.papers ? "<details><summary>Документы и маркировка</summary>" + papers(f) + "</details>" : ""}
 ${chat.length ? `<details><summary>Из переписки · ${chat.length}</summary>${chat.map((m) => "<p>" + safe(m.text) + (m.document ? " · " + safe(m.document) : "") + "</p>").join("")}</details>` : ""}
@@ -110,8 +111,8 @@ export function checklist(s, c) {
     f = file(s, id);
   return `<div class="verify"><section><h2>${icon(FileSearch)} Проверка автомобиля</h2>
 <p>Владельцев по объявлению: ${c.owners} · Ориентир для исправной машины: ${money(vehicles[id].market)}</p>
-<div class="checks">${f.numbers.map((code) => action(s, id, "report", "небит.Отчёт · " + code, code)).join("") || `<a href="#chats/${id}" class="check"><b>небит.Отчёт</b><span>Запросить номер у продавца →</span></a>`}
-${f.arrived ? `<a href="#market/${id}/inspect" class="check"><b>Продолжить осмотр</b><span>Вы на месте →</span></a>` : f.results.appointment ? action(s, id, "travel", "Поехать на осмотр") : `<a href="#chats/${id}" class="check"><b>Личный осмотр</b><span>Договориться в чате →</span></a>`}</div></section>${notebook(s, c)}</div>`;
+<div class="checks">${f.numbers.map((code) => action(s, id, "report", "небит.Отчёт · " + code, code)).join("") || (s.owned[id] ? "" : `<a href="#chats/${id}" class="check"><b>небит.Отчёт</b><span>Запросить номер у продавца →</span></a>`)}
+${f.arrived ? `<a href="#market/${id}/inspect" class="check"><b>Открыть осмотр</b><span>Вы на месте →</span></a>` : f.results.appointment ? action(s, id, "travel", "Поехать на осмотр") : `<a href="#chats/${id}" class="check"><b>Личный осмотр</b><span>Договориться в чате →</span></a>`}</div></section>${notebook(s, c)}</div>`;
 }
 const positions = {
   front: [50, 8],
@@ -141,6 +142,7 @@ ${Object.entries(positions)
 export function inspection(s, c, key, code) {
   const id = c.id,
     f = file(s, id);
+  if (s.owned[id]?.sold) return "";
   const back = `<a class="back" href="#market/${id}">${icon(ArrowLeft)} ${c.brand} ${c.model}</a>`;
   if (key === "report" && f.numbers.includes(code) && s.reports[code])
     return (
@@ -149,7 +151,7 @@ export function inspection(s, c, key, code) {
     );
   if (!f.arrived) return "";
   const selected = known(f, key) && label(key);
-  return `${back}<div class="verify"><h1>Осмотр автомобиля</h1>
+  return `${back}<div class="verify"><h1>Осмотр автомобиля</h1>${s.owned[id]?.repairs.length ? "<p>Сохранённые результаты отражают состояние на дату проверки. Выполненные работы указаны в гараже.</p>" : ""}
 <section class="inspect"><div><h2>${icon(CarFront)} Визуальный осмотр</h2><p>Выберите зону · ${balance.visual} мин за первую проверку</p>${diagram(f)}</div>
 <div class="checks">${Object.keys(positions)
     .map((k, i) => action(s, id, k, i + 1 + ". " + zones[k]))
@@ -159,6 +161,6 @@ export function inspection(s, c, key, code) {
     .map((k) => action(s, id, k, tools[k]))
     .join("")}</div></section>
 ${selected ? `<section id="result">${key === "scan" ? scanner(f.scan) : key === "docs" ? papers(f) : ""}${note(f, key)}${key === "service" ? issues(f) : ""}${key === "paint" ? "<p>Замеры на стальных панелях. Толстый слой может означать перекраску, но сам по себе не доказывает ДТП.</p>" : ""}</section>` : ""}
-<button class="primary" data-check="leave">Завершить осмотр и вернуться в чат</button>
+<button class="primary" data-check="leave">${s.owned[id] ? "Вернуться в гараж" : "Завершить осмотр и вернуться в чат"}</button>
 ${notebook(s, c)}</div>`;
 }

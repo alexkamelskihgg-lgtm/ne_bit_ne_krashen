@@ -1,3 +1,4 @@
+import { importExpenses } from "../systems/garage.js";
 import { act, awards } from "../systems/story.js";
 import story from "../data/story.json" with { type: "json" };
 import nodes from "../data/dialogues.json" with { type: "json" };
@@ -5,7 +6,16 @@ import game from "../data/game.json" with { type: "json" };
 const key = "nebit.campaign";
 export function initial() {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
+    owned: {},
+    ledger: [],
+    trades: [],
+    claims: [],
+    manual: 0,
+    integrity: 50,
+    failed: 0,
+    finished: false,
+    notice: "",
     checks: {},
     reports: {},
     scanFaults: [],
@@ -43,7 +53,14 @@ export function valid(s) {
             between(m.day, 1, game.days))),
     );
   return (
-    s?.schemaVersion === 3 &&
+    s?.schemaVersion === 4 &&
+    record(s.owned) &&
+    [s.trades, s.ledger, s.claims].every(Array.isArray) &&
+    Object.values(s.owned).every(
+      (o) =>
+        record(o) &&
+        [o.issues, o.repairs, o.jobs, o.contacts].every(Array.isArray),
+    ) &&
     record(s.reports) &&
     record(s.checks) &&
     Array.isArray(s.scanFaults) &&
@@ -66,7 +83,10 @@ export function valid(s) {
     Object.entries(s.chats).every(
       ([id, c]) =>
         c &&
-        nodes[c.node]?.who === id &&
+        (nodes[c.node]?.who === id ||
+          (c.node === "buyer" &&
+            c.buyer &&
+            s.owned[c.buyer.id]?.contacts.includes(id))) &&
         messages(c.history, false) &&
         messages(c.pending, true) &&
         between(c.unread, 0, c.history.length),
@@ -84,8 +104,9 @@ export function valid(s) {
 }
 const metaKey = "nebit.meta";
 export function migrate(data) {
-  if (data?.schemaVersion === 1 || data?.schemaVersion === 2) {
-    const upgraded = { ...initial(), ...data, schemaVersion: 3 };
+  if ([1, 2, 3].includes(data?.schemaVersion)) {
+    const upgraded = { ...initial(), ...data, schemaVersion: 4 };
+    if (data.schemaVersion === 3) importExpenses(upgraded);
     if (!valid(upgraded)) throw Error();
     if (data.schemaVersion === 1) act(upgraded, "start");
     return upgraded;
@@ -123,7 +144,7 @@ export function createStore(warn, notify = () => {}) {
     else {
       const data = JSON.parse(raw);
       state = migrate(data);
-      if (data.schemaVersion !== 3) save(state);
+      if (data.schemaVersion !== 4) save(state);
     }
   } catch {
     warn(
@@ -132,8 +153,10 @@ export function createStore(warn, notify = () => {}) {
   }
   function dispatch(...args) {
     const next = structuredClone(state);
+    next.notice = "";
     if (!act(next, ...args)) return false;
     save(next);
+    if (next.notice) notify({ icon: "🔧", title: next.notice, info: true });
     return true;
   }
   return {

@@ -1,3 +1,14 @@
+import {
+  garage,
+  ownedPage,
+  editor,
+  buyButton,
+  finances,
+  dayActions,
+  tradeAction,
+  setupListing,
+} from "./ui/garage.js";
+import "./business.css";
 import { checklist, inspection } from "./ui/inspection.js";
 import { quote } from "./systems/inspection.js";
 import "./inspection.css";
@@ -26,7 +37,11 @@ let filters = { starred: false, sort: "" };
 
 function results() {
   const favorites = store.state.favorites;
-  const all = selectCars(listings(), { ...filters, starred: false }, favorites);
+  const all = selectCars(
+    listings().filter((c) => !store.state.owned[c.id]),
+    { ...filters, starred: false },
+    favorites,
+  );
   const saved = all.filter((c) => favorites.includes(c.id));
   for (const [tab, list] of [
     ["all", all],
@@ -80,7 +95,11 @@ function render(navigation = false) {
   const [route, id, screen, key, code] = location.hash.slice(1).split("/");
   const page = Object.hasOwn(sections, route) ? route : "market";
   const car = listings().find((c) => c.id === id);
-  const locked = !!(store.state.intro || store.state.ending);
+  const locked = !!(
+    store.state.intro ||
+    store.state.ending ||
+    store.state.finished
+  );
   document.body.classList.toggle("locked", locked);
   if (!locked) {
     if (page === "chats" && car) store.dispatch("contact", id);
@@ -98,23 +117,46 @@ function render(navigation = false) {
     )
     .join("");
   badge();
-  if (locked) $("main").innerHTML = splash(s);
+  if (s.finished)
+    $("main").innerHTML =
+      "<h1>День 30 · Предварительный итог</h1>" +
+      finances(s) +
+      '<button class="primary" id="reset">Новая кампания</button>';
+  else if (locked) $("main").innerHTML = splash(s);
   else if (page === "chats") {
     $("main").innerHTML = chats(s, id);
     const log = $(".history");
     if (log) log.scrollTop = log.scrollHeight;
+  } else if (
+    page === "garage" ||
+    (page === "market" && car && s.owned[id] && !screen)
+  ) {
+    const o = car && s.owned[id];
+    $("main").innerHTML = !o
+      ? garage(s)
+      : screen === "edit" && !o.sold && !o.jobs.length
+        ? editor(s, id)
+        : ownedPage(s, id) + (o.sold ? "" : checklist(s, car));
+    setupListing(s, store.dispatch);
   } else if (page !== "market")
     $("main").innerHTML =
-      other(page, s) + (page === "profile" ? trophies(store.meta) : "");
+      other(page, s) +
+      (page === "profile" ? finances(s) + trophies(store.meta) : "");
   else if (car) {
     const view =
       screen === "inspect"
         ? inspection(s, car, key, decodeURIComponentSafe(code))
         : "";
     $("main").innerHTML =
-      view || detail(car, s.favorites.includes(id)) + checklist(s, car);
+      view ||
+      (s.owned[id] ? ownedPage(s, id) : detail(car, s.favorites.includes(id))) +
+        checklist(s, car);
+    if (!view && !s.owned[id])
+      $(".detail dl").insertAdjacentHTML("beforebegin", buyButton(s, id));
     if (navigation && view && key) $("#result")?.scrollIntoView();
   } else showMarket();
+  if (!locked && !$("#listing"))
+    $("main").insertAdjacentHTML("afterbegin", dayActions(s));
   document.title = $("h1").textContent + " — небит.ру";
 }
 function decodeURIComponentSafe(code) {
@@ -127,16 +169,12 @@ function decodeURIComponentSafe(code) {
 function check({ check: key, code }) {
   const id = location.hash.split("/")[1];
   if (key === "tomorrow") {
-    if (confirm("Завершить текущий день? Повторите проверку завтра с 09:00.")) {
-      if (!store.dispatch("nextDay"))
-        alert("Достигнут последний день кампании.");
-      render();
-    }
-    return;
+    return tradeAction(store, render, "day");
   }
   if (key === "note" || key === "leave") {
     store.dispatch("inspect", id, { key, code });
-    if (key === "leave") location.hash = "chats/" + id;
+    if (key === "leave")
+      location.hash = (store.state.owned[id] ? "garage/" : "chats/") + id;
     else render();
     return;
   }
@@ -163,6 +201,10 @@ function check({ check: key, code }) {
 $("main").onclick = (e) => {
   const button = e.target.closest("button");
   if (!button) return;
+  if (button.dataset.trade)
+    return tradeAction(store, render, button.dataset.trade, button.dataset.ref);
+  if (button.dataset.reply === "sign")
+    return tradeAction(store, render, "sign", button.dataset.chat);
   if (button.dataset.check) return check(button.dataset);
   if (button.id === "start") {
     store.dispatch("start");
@@ -204,9 +246,19 @@ window.onhashchange = () => {
 render(true);
 function deliver() {
   const s = store.state;
-  if (!s.ending && Object.values(s.chats).some((c) => c.pending.length)) {
+  if (
+    !s.finished &&
+    !s.ending &&
+    Object.values(s.chats).some((c) => c.pending.length)
+  ) {
     store.dispatch("tick");
-    if (location.hash.startsWith("#chats") || store.state.ending) render();
+    if (
+      location.hash.startsWith("#chats") ||
+      store.state.ending ||
+      ($("[data-trade=buy]") &&
+        s.chats[location.hash.split("/")[1]]?.pending.length)
+    )
+      render();
     else badge();
   }
   setTimeout(deliver, 550 + Math.random() * 350);

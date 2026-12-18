@@ -164,7 +164,7 @@ test("Миграция v2 сохраняет чат, цены, финал и м�
   });
   t.after(() => delete globalThis.localStorage);
   const store = createStore((msg) => assert.equal(msg, ""));
-  assert.equal(store.state.schemaVersion, 3);
+  assert.equal(store.state.schemaVersion, 4);
   assert.deepEqual(store.state.chats, old.chats);
   assert.deepEqual(store.state.prices, old.prices);
   assert.equal(store.state.ending, "00");
