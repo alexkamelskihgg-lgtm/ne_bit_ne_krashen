@@ -1,3 +1,4 @@
+import references from "../data/references.json" with { type: "json" };
 import { populate } from "./catalog.js";
 import originals from "../data/cars.json" with { type: "json" };
 import checks from "../data/vehicles.json" with { type: "json" };
@@ -51,6 +52,34 @@ for (let day = 2; day <= 30; day++) {
   first.unshift(names.sellers[(cars.length - 1) % 10]);
 }
 populate({ cars, vehicles, reports, nodes });
+const themed = cars.filter((c) => references[c.id]);
+for (const c of themed) {
+  const [tag, line] = references[c.id];
+  c.tag = tag;
+  c.description += " " + line;
+}
+// Only ordinary listings may return or start early. Never revive sold cars.
+function fillReferences(s) {
+  let count = themed.filter((c) => active(s, c)).length;
+  const eligible = themed
+    .filter(
+      (c) =>
+        c.tag !== "rare_easter_egg" &&
+        !s.owned[c.id] &&
+        !active(s, c) &&
+        s.market[c.id]?.status !== "sold",
+    )
+    .sort((a, b) => Math.abs(a.from - s.day) - Math.abs(b.from - s.day));
+  for (const c of eligible) {
+    if (count >= 2) break;
+    const lot = (s.market[c.id] ??= {
+      history: [{ day: s.day, price: c.price }],
+    });
+    lot.status = "active";
+    lot.featured = s.day;
+    count++;
+  }
+}
 export function active(s, c) {
   return (
     !!c && !s.owned[c.id] && (!c.from || s.market[c.id]?.status === "active")
@@ -58,13 +87,21 @@ export function active(s, c) {
 }
 export function updateMarket(s) {
   for (const c of cars) {
-    if (!c.from || s.day < c.from || s.owned[c.id]) continue;
+    if (!c.from || s.owned[c.id]) continue;
+    if (s.day < c.from) {
+      if (s.market[c.id])
+        s.market[c.id].status =
+          s.market[c.id].featured === s.day ? "active" : "expired";
+      continue;
+    }
     const age = s.day - c.from;
     const lot = (s.market[c.id] ??= {
       history: [{ day: c.from, price: c.price }],
     });
     lot.status =
-      age < 4 || (c.from % 3 === 0 && age >= 6 && age < 9)
+      lot.featured === s.day ||
+      age < 4 ||
+      (c.from % 3 === 0 && age >= 6 && age < 9)
         ? "active"
         : c.from % 3 === 1
           ? "sold"
@@ -75,4 +112,5 @@ export function updateMarket(s) {
     if (lot.history.at(-1).price !== price)
       lot.history.push({ day: s.day, price });
   }
+  fillReferences(s);
 }

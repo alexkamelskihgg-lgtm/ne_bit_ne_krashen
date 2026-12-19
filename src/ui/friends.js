@@ -38,7 +38,7 @@ function parser(s) {
               s.checks[id]?.numbers.includes(n),
             ),
         );
-        return `<a class="amount" href="#market/${id}">${c.brand} ${c.model} · ${p.toLocaleString("ru-RU")} ₽${s.mmrDay === s.day ? " · " + (1000 + ((c.year * 13 + c.mileage) % 7000)) + " MMR (шутка)" : ""}<b>${p < vehicles[id].market ? "Ниже ориентира" : ""}${s.parser === 3 ? " · Δ " + (p - c.price) + " ₽" + (s.market[id]?.history.length > 1 ? " · " + s.market[id].history.map((h) => h.price).join(" → ") : "") + (duplicate ? " · совпал номер" : "") + (list.some((a) => a.id !== id && c.photo === a.photo) ? " · похожее фото" : "") : ""}</b></a>`;
+        return `<a class="amount" href="#market/${id}">${c.brand} ${c.model} · ${p.toLocaleString("ru-RU")} ₽${s.mmrDay === s.day ? " · " + (1000 + ((c.year * 13 + c.mileage) % 7000)) + " MMR (шутка)" : ""}<b>${p < vehicles[id].market ? "Ниже ориентира" : ""}${s.parser === 3 ? " · Δ " + (p - c.price) + " ₽" + (s.market[id]?.history.length > 1 ? " · " + s.market[id].history.map((h) => h.price).join(" → ") : "") + (duplicate ? " · совпал номер" : "") + (list.some((a) => a.id !== id && c.model === a.model && c.year === a.year && c.mileage === a.mileage) ? " · совпали модель, год и пробег" : "") : ""}</b></a>`;
       })
       .join("") || "Подходящих предложений нет"
   }</section>`;

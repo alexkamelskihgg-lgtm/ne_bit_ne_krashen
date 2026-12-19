@@ -49,7 +49,7 @@ jobs:
           for attempt in {1..18}; do
             if curl -fsSL --max-time 15 "${URL}?v=$GITHUB_SHA" -o index.html &&
                echo "$EXPECTED  index.html" | sha256sum -c -; then
-              for asset in $(grep -oE 'assets/index-[A-Za-z0-9_-]+\.(js|css)' index.html) assets/cars.png mark.svg; do
+              for asset in $(grep -oE 'assets/index-[A-Za-z0-9_-]+\.(js|css)' index.html) assets/cars/sera.webp assets/holdem.webp mark.svg; do
                 curl -fsSL --retry 3 --max-time 30 "$URL$asset" -o /dev/null
               done
               exit 0

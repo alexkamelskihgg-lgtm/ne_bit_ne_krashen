@@ -42,11 +42,8 @@ export function market(brands) {
 <div class="row tabs"><button data-tab="all">Все объявления <small></small></button><button data-tab="saved">${icon(Heart)} Избранное <small></small></button><label class="sort">${icon(ArrowDownUp)}<select aria-label="Сортировка"><option value="">По умолчанию</option><option value="cheap">Сначала дешевле</option><option value="expensive">Сначала дороже</option><option value="mileage">По пробегу</option></select></label></div><div class="grid"></div>`;
 }
 const title = (c) => c.brand + " " + c.model + ", " + c.year;
-import { illustration } from "./illustration.js";
 export const photo = (c) =>
-  c.photo >= 100
-    ? illustration(c)
-    : `<div class="photo" role="img" aria-label="${title(c)}" style="--x:${(c.photo % 3) * 50}%;--y:${Math.floor(c.photo / 3) * 100}%"></div>`;
+  `<img class="photo" alt="${title(c)}" loading="lazy" decoding="async" src="${import.meta.env.BASE_URL}assets/cars/${c.id}.webp">`;
 const like = (c, on, detail = false) => {
   const label = on ? "Убрать из избранного" : "В избранное";
   return `<button class="like" data-id="${c.id}" aria-pressed="${on}" aria-label="${label}: ${title(c)}">${icon(Heart)}${detail ? label : ""}</button>`;
@@ -55,7 +52,7 @@ export function card(c, on) {
   return `<article><a href="#market/${c.id}">${photo(c)}<div class="copy"><strong>${money(c.price)}</strong><h2>${title(c)}</h2><p>${c.engine} л · ${c.transmission} · ${num(c.mileage)} км</p><footer>${icon(MapPin)}${c.city}</footer></div></a>${like(c, on)}</article>`;
 }
 export function detail(c, on) {
-  return `<a class="back" href="#market">${icon(ArrowLeft)} К объявлениям</a><h1>${title(c)}</h1><section class="detail">${photo(c)}<div><strong>${money(c.price)}</strong><p>${c.city}</p>${like(c, on, true)}<a class="primary" href="#chats/${c.id}">Написать продавцу</a><dl>${Object.entries(
+  return `<a class="back" href="#market">${icon(ArrowLeft)} К объявлениям</a><h1>${title(c)}</h1><section class="detail">${photo(c)}<div><strong>${money(c.price)}</strong><p>${c.city}</p>${like(c, on, true)}<a class="primary" href="#chats/${c.id}">Написать продавцу</a><button class="share" data-share="${c.id}">Скинуть в беседу</button><dl>${Object.entries(
     {
       Поколение: c.generation,
       ...(c.right ? { Руль: "Правый" } : {}),

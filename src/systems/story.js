@@ -1,3 +1,10 @@
+import {
+  beforeGroup,
+  updateGroup,
+  deliverGroup,
+  share,
+  respond,
+} from "./group.js";
 import { nodes, cars, active, updateMarket } from "./rotation.js";
 import {
   fairDocument,
@@ -94,6 +101,10 @@ function enter(s, id, delay = 0) {
 function deliver(s) {
   for (const chat of Object.values(s.chats)) {
     if (!chat.pending.length) continue;
+    if (chat.node === "group") {
+      deliverGroup(s);
+      continue;
+    }
     if (chat.delay > 0) {
       chat.delay--;
       continue;
@@ -120,6 +131,7 @@ export function options(s, who) {
   )
     return [];
   if (!chat || chat.closed || chat.pending.length || s.ending) return [];
+  if (who === "holdem") return chat.choice ? [chat.choice] : [];
   const extra = extras(s, who);
   if (chat.node === "friend") return extra;
   if (chat.offended) return tones(chat);
@@ -158,6 +170,7 @@ function reply(s, who, id) {
   const option = options(s, who).find((o) => o.id === id);
   if (!option || id === "sign") return false;
   const chat = s.chats[who];
+  if (who === "holdem") return respond(s, option);
   if (seller(who) && chat.paidDay !== s.day) {
     if (!advance(s, 15)) return false;
     chat.paidDay = s.day;
@@ -202,13 +215,15 @@ export function act(s, type, id, value) {
     )
   )
     return false;
+  const before = beforeGroup(s, type);
   if (!perform(s, type, id, value)) return false;
   if (type === "buy" && ["doctor", "pajero"].includes(id))
     add(s.flags, id === "doctor" ? "mundo" : "meat");
-  if (["start", "nextDay", "reply"].includes(type)) updateMarket(s);
+  if (["start", "nextDay", "reply", "buy"].includes(type)) updateMarket(s);
   if (type === "nextDay") encounter(s);
   if (!["read", "tick", "open", "toggle", "contact"].includes(type))
     updateFriends(s, type, id, value);
+  updateGroup(s, type, id, before);
   syncContacts(s);
   return true;
 }
@@ -220,6 +235,8 @@ function perform(s, type, id, value) {
   )
     return false;
   switch (type) {
+    case "share":
+      return share(s, id);
     case "shar":
     case "dan":
     case "scooter":

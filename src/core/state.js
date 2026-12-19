@@ -1,3 +1,4 @@
+import { openGroup, members } from "../systems/group.js";
 import { nodes, updateMarket } from "../systems/rotation.js";
 import { updateFriends } from "../systems/friends.js";
 import { recoverSales } from "../systems/sales.js";
@@ -9,7 +10,7 @@ import { syncContacts } from "../systems/contacts.js";
 const key = "nebit.campaign";
 export function initial() {
   return {
-    schemaVersion: 6,
+    schemaVersion: 7,
     people: {},
     sequence: 0,
     anonymous: 100000,
@@ -66,7 +67,7 @@ export function valid(s) {
             between(m.day, 1, game.days))),
     );
   return (
-    s?.schemaVersion === 6 &&
+    s?.schemaVersion === 7 &&
     record(s.people) &&
     record(s.market) &&
     record(s.away) &&
@@ -101,7 +102,15 @@ export function valid(s) {
     Object.entries(s.chats).every(
       ([id, c]) =>
         c &&
-        (c.node === "friend" ||
+        ((id === "holdem" &&
+          c.node === "group" &&
+          record(c.counts) &&
+          [c.history, c.pending].every(
+            (a) =>
+              Array.isArray(a) &&
+              a.every((m) => Object.hasOwn(members, m.sender)),
+          )) ||
+          c.node === "friend" ||
           nodes[c.node]?.who === id ||
           (c.node === "buyer" &&
             c.buyer &&
@@ -123,8 +132,15 @@ export function valid(s) {
 }
 const metaKey = "nebit.meta";
 export function migrate(data) {
+  if (data?.schemaVersion === 6) {
+    const upgraded = { ...data, schemaVersion: 7 };
+    if (!valid(upgraded)) throw Error();
+    updateMarket(upgraded);
+    openGroup(upgraded);
+    return migrate(upgraded);
+  }
   if ([1, 2, 3, 4, 5].includes(data?.schemaVersion)) {
-    const upgraded = { ...initial(), ...data, schemaVersion: 6 };
+    const upgraded = { ...initial(), ...data, schemaVersion: 7 };
     if (data.schemaVersion === 3) importExpenses(upgraded);
     if (data.schemaVersion >= 4) {
       upgraded.peopleSerial =
@@ -138,6 +154,7 @@ export function migrate(data) {
     if (!valid(upgraded)) throw Error();
     if (data.schemaVersion === 1) act(upgraded, "start");
     if (!upgraded.finished) updateFriends(upgraded, "load");
+    openGroup(upgraded);
     syncContacts(upgraded);
     return upgraded;
   }
@@ -176,7 +193,7 @@ export function createStore(warn, notify = () => {}) {
     else {
       const data = JSON.parse(raw);
       state = migrate(data);
-      if (data.schemaVersion !== 6) save(state);
+      if (data.schemaVersion !== 7) save(state);
     }
   } catch {
     warn(

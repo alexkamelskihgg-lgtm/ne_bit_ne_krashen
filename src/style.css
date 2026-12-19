@@ -295,10 +295,11 @@ article a {
   display: block;
 }
 .photo {
-  aspect-ratio: 1.61;
-  background: #eee url("/assets/cars.png");
-  background-size: 300% auto;
-  background-position: var(--x) calc(17% + var(--y) * 0.73);
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.96;
+  object-fit: cover;
+  background: #eee;
 }
 article .like {
   position: absolute;
@@ -543,14 +544,7 @@ dd {
   }
 }
 .detail .photo {
+  aspect-ratio: auto;
   align-self: start;
   width: 100%;
-}
-.photo.sketch {
-  background: #e1e6e9;
-}
-.photo.sketch svg {
-  display: block;
-  width: 100%;
-  height: 100%;
 }

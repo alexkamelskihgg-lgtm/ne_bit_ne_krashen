@@ -105,7 +105,7 @@ export function updateFriends(s, type, id, value) {
       );
     if (s.loan && !s.loan.id && !s.loan.paid) {
       s.loan.id = id;
-      send(s, "vov", "Играем на " + car(id).model + ". Фиксирую раздачу.");
+      send(s, "vov", "Так, у нас " + car(id).model + ". Добро.");
     }
   }
   if (type === "sell") {
@@ -123,10 +123,10 @@ export function updateFriends(s, type, id, value) {
         s,
         "vov",
         share
-          ? "Моя доля " + share + " ₽. Хороший банк!"
-          : "Минус делить не будем. Доля нулевая.",
+          ? "Моя доля " + share + " ₽. Nice"
+          : "Без плюса с тебя только сам вклад.",
       );
-      if (l.paid) done(s, "vov", "Расчёт закрыт. Хорошая игра.");
+      if (l.paid) done(s, "vov", "Всё пришло. Базарски");
     }
     if (sale.profit < 0)
       send(
@@ -147,7 +147,7 @@ export function updateFriends(s, type, id, value) {
   if (l && !l.paid && !l.late && s.day > l.due) {
     l.late = true;
     s.reputation = Math.max(0, s.reputation - 2);
-    send(s, "vov", "Срок вышел. Давай без блефа. Нужна отсрочка?");
+    send(s, "vov", "Уже срок подошёл. Тебе ещё пару дней надо?");
   }
   if (s.print && s.print.stage === "printing" && s.print.due <= now(s)) {
     s.print.stage = "ready";
@@ -348,7 +348,7 @@ export function sideReply(s, w, choice, advance) {
       );
       s.loan = { due: s.day + 7, rate: 0.25, principal: 250000 };
       pay(s, "loan", 250000, null, "Вклад Вовчика");
-      say("Фишки на столе. Дедлайн — день " + s.loan.due + ".");
+      say("Перевёл. Верни к дню №" + s.loan.due + ".");
       break;
     case "extend":
       s.loan.extended = true;

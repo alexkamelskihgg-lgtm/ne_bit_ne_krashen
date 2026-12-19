@@ -134,12 +134,20 @@ function render(navigation = false) {
   else if (locked) $("main").innerHTML = splash(s);
   else if (page === "friends") $("main").innerHTML = social(s);
   else if (page === "chats") {
+    const oldLog = $(".history");
+    const historyTop = oldLog?.scrollTop ?? 0;
+    const reading =
+      !navigation &&
+      oldLog &&
+      oldLog.scrollHeight - oldLog.clientHeight - oldLog.scrollTop > 60;
+    const contactsTop = $(".contacts")?.scrollTop ?? 0;
     $("main").innerHTML = chats(s, id);
+    if (!navigation) $(".contacts").scrollTop = contactsTop;
     if ($("#negotiation"))
       $("#negotiation").onchange = (e) =>
         (location.hash = "chats/" + e.target.value);
     const log = $(".history");
-    if (log) log.scrollTop = log.scrollHeight;
+    if (log) log.scrollTop = reading ? historyTop : log.scrollHeight;
   } else if (
     page === "garage" ||
     (page === "market" && car && s.owned[id] && !screen)
@@ -221,6 +229,11 @@ function check({ check: key, code }) {
 $("main").onclick = (e) => {
   const button = e.target.closest("button");
   if (!button) return;
+  if (button.dataset.share) {
+    if (store.dispatch("share", button.dataset.share))
+      location.hash = "chats/holdem";
+    return;
+  }
   if (button.dataset.social) {
     const kind = button.dataset.social;
     if (!store.dispatch(kind, button.dataset.ref))

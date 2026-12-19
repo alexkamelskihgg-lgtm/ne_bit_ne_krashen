@@ -2,7 +2,7 @@ import { cars } from "./rotation.js";
 import { profile, phrase } from "./people.js";
 import types from "../data/buyers.json" with { type: "json" };
 import friends from "../data/friends.json" with { type: "json" };
-const ids = {
+export const ids = {
   alex: 1,
   katya: 2,
   rus: 3,
@@ -23,6 +23,7 @@ export function sellerPerson(car) {
 // Existing keys remain negotiation IDs for contracts and garage links.
 export function syncContacts(s, legacy = 0) {
   for (const [key, c] of Object.entries(s.chats)) {
+    if (c.node === "group") continue;
     if (!c.npc) {
       const seller = cars.find((x) => x.id === key);
       if (ids[key]) c.npc = ids[key];

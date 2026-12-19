@@ -181,6 +181,7 @@ nav i,
   cursor: pointer;
 }
 .bubble .photo {
+  aspect-ratio: auto;
   width: min(230px, 48vw);
   margin-top: 7px;
   border-radius: 6px;
@@ -289,5 +290,37 @@ nav i,
   display: block;
   max-width: 100%;
   margin-top: 5px;
+  font-size: 13px;
+}
+.share {
+  display: block;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: #34518a;
+}
+.face.holdem {
+  background: #263955;
+  color: white;
+  font-size: 23px;
+}
+.by {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #34518a;
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+.by .face {
+  width: 24px;
+  height: 24px;
+}
+.bubble blockquote {
+  border-left: 3px solid #859abc;
+  padding: 4px 8px;
+  margin: 6px 0;
+  color: #52637d;
   font-size: 13px;
 }

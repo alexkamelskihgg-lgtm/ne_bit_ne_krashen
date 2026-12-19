@@ -362,6 +362,16 @@
       "when": {
         "flag": "tofu"
       }
+    },
+    {
+      "id": "condensed",
+      "title": "Сгущённый спецназ",
+      "description": "Прочитать историю Данича о шести банках сгущёнки.",
+      "icon": "🥫",
+      "secret": true,
+      "when": {
+        "flag": "condensed"
+      }
     }
   ],
   "endings": {
