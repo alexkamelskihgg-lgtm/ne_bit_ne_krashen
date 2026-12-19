@@ -10,15 +10,15 @@ import {
 } from "../src/systems/rotation.js";
 import { asking, work } from "../src/systems/garage.js";
 const run = (s, ...a) => assert.ok(act(s, ...a), a.join(" "));
-test("48 новых сценариев от выписки до продажи, с ремонтом и проверкой флагов", () => {
+test("72 сценария от выписки до продажи, с ремонтом и проверкой флагов", () => {
   const all = cars.filter((c) => c.photo >= 100);
-  assert.equal(all.length, 48);
+  assert.equal(all.length, 72);
   const meta = { achievements: [], endings: [] };
   for (const c of all) {
     const id = c.id,
       v = vehicles[id];
     let s = initial();
-    s.cash = 3000000;
+    s.cash = 6000000;
     s.day = c.from;
     run(s, "start");
     run(s, "contact", id);
@@ -37,13 +37,14 @@ test("48 новых сценариев от выписки до продажи, 
     assert.equal(s.reports[v.vin].owners, c.owners);
     for (const key of ["travel", "docs", "scan", "drive", "service"])
       run(s, "inspect", id, { key });
-    run(s, "reply", id, "estimate");
+    if (v.issues.length) run(s, "reply", id, "estimate");
     tick();
     run(s, "buy", id, asking(s, id));
     s = migrate(JSON.parse(JSON.stringify(s)));
-    const d = v.issues[0];
-    assert.ok(work(d, "service", s, id));
-    run(s, "order", id, { issue: d.id, method: "service" });
+    for (const d of v.issues) {
+      assert.ok(work(d, "service", s, id));
+      run(s, "order", id, { issue: d.id, method: "service" });
+    }
     while (s.owned[id].jobs.length) {
       if (s.day === 30) run(s, "wait", s.owned[id].jobs[0].minutes);
       else run(s, "nextDay");

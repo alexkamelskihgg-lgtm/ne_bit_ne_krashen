@@ -1,3 +1,4 @@
+import guests from "../data/guests.json" with { type: "json" };
 import data from "../data/people.json" with { type: "json" };
 import types from "../data/buyers.json" with { type: "json" };
 const pool = Object.entries({ f: data.f, m: data.m }).flatMap(
@@ -29,11 +30,31 @@ export function profile(n, base = {}, fixed) {
   };
 }
 const roster = pool.filter((x) => !types.some((t) => t.name === x.name));
+export function guestProfile(guest) {
+  const p = profile(guest.npc, guest, guest);
+  if (guest.age) p.age = guest.age;
+  return p;
+}
 export function candidate(s, index, id) {
   const serial = s.peopleSerial || 0;
   const active = Object.values(s.chats).filter((c) => c.buyer && !c.closed);
   const base = types[index];
   for (let n = serial; n <= serial + roster.length + 8; n++) {
+    // Fixed guests occupy every third slot after the opening contacts.
+    if (n >= 6 && n % 3 === 0) {
+      const guest = guests[(n / 3 - 2) % guests.length];
+      const npc = guest.npc;
+      if (
+        s.people[npc]?.blocked ||
+        (npc === 529 && id === "granta") ||
+        active.some((c) => c.person.npc === npc || c.person.name === guest.name)
+      )
+        continue;
+      const p = guestProfile(guest);
+      if (Object.values(s.chats).some((c) => c.npc === npc && c.buyer))
+        p.line = "Снова я. " + guest.line;
+      return { ...p, serial: n };
+    }
     const pos = n % (roster.length + 6);
     const fixed = n < 6 ? (index + n - serial) % 6 : n % 13 === 0 ? 1 : pos;
     const oldSeller =
@@ -46,6 +67,7 @@ export function candidate(s, index, id) {
             ([k, c]) => c.npc === p.npc && s.owned[k] && k !== id,
           ),
       );
+    if (oldSeller?.npc === 529) continue;
     const npc = oldSeller ? oldSeller.npc : fixed < 6 ? 100 + fixed : 300 + pos;
     const known =
       s.people[npc] ?? active.find((c) => c.person.npc === npc)?.person;
@@ -105,6 +127,8 @@ export function candidate(s, index, id) {
 }
 export function talk(chat, intent) {
   const p = chat.person;
+  if (["offer", "bye"].includes(intent) && typeof p[intent] === "string")
+    return phrase(p, p[intent]);
   const lines = {
     refuse: [
       "Без проверки не готов{|а}. Спасибо.",

@@ -1,3 +1,5 @@
+import { equity } from "./garage.js";
+import refs from "../data/references.json" with { type: "json" };
 import script from "../data/group.json" with { type: "json" };
 import { ids } from "./contacts.js";
 import { cars, vehicles, active } from "./rotation.js";
@@ -88,6 +90,16 @@ export function share(s, id) {
               : price < 300000
                 ? "cheap"
                 : "regular";
+  const ref = refs[id];
+  if (
+    ref?.lines &&
+    topic !== "docs" &&
+    !g.history.some((m) => m.topic === "ref-" + id)
+  ) {
+    g.history.at(-1).topic = "ref-" + id;
+    enqueue(s, "ref-" + id, ref, {}, g.history.length - 1);
+    return true;
+  }
   const variants = script.cards[topic];
   const n = g.history.filter((m) => m.topic === topic).length;
   g.history.at(-1).topic = topic;
@@ -133,7 +145,7 @@ export function beforeGroup(s, type) {
   )
     flush(s);
   return {
-    cash: s.cash,
+    millionaire: s.flags.includes("ref:dynasty"),
     trades: s.trades.length,
     flags: s.flags.length,
     repairs: s.garage.map((id) => [id, s.owned[id]?.repairs.length]),
@@ -194,6 +206,6 @@ export function updateGroup(s, type, id, before) {
     )
       trigger("repair", cars.find((c) => c.id === key).model);
   }
-  if (before.cash < 1000000 && s.cash >= 1000000)
-    trigger("million", "", s.cash);
+  if (!before.millionaire && s.flags.includes("ref:dynasty"))
+    trigger("million", "", equity(s));
 }

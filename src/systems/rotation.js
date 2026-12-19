@@ -54,30 +54,62 @@ for (let day = 2; day <= 30; day++) {
 populate({ cars, vehicles, reports, nodes });
 const themed = cars.filter((c) => references[c.id]);
 for (const c of themed) {
-  const [tag, line] = references[c.id];
+  const { tag, note } = references[c.id];
   c.tag = tag;
-  c.description += " " + line;
+  if (note) c.description += " " + note;
 }
-// Only ordinary listings may return or start early. Never revive sold cars.
+// Keep the two daily slots distinct from appointments that span several days.
 function fillReferences(s) {
-  let count = themed.filter((c) => active(s, c)).length;
-  const eligible = themed
-    .filter(
-      (c) =>
-        c.tag !== "rare_easter_egg" &&
-        !s.owned[c.id] &&
-        !active(s, c) &&
-        s.market[c.id]?.status !== "sold",
+  const available = themed.filter((c) => active(s, c));
+  const chosen = available.filter(
+    (c) => c.from === s.day || s.market[c.id].featured === s.day,
+  );
+  const spare = themed.filter(
+    (c) =>
+      !chosen.includes(c) &&
+      !references[c.id].scheduled &&
+      !s.owned[c.id] &&
+      s.market[c.id]?.status !== "sold" &&
+      c.from <= s.day,
+  );
+  while (chosen.length < 2 && spare.length) {
+    const needBudget =
+      !cars.some((c) => !c.tag && active(s, c) && c.price <= 350000) &&
+      !chosen.some((c) => c.price <= 350000);
+    const rank = (c) =>
+      Number(needBudget && c.price > 350000) * 1000 +
+      Number(chosen.some((x) => x.tag === c.tag)) * 100 +
+      (s.market[c.id]?.lastShown ?? c.from);
+    spare.sort((a, b) => rank(a) - rank(b));
+    chosen.push(spare.shift());
+  }
+  // An early purchase can exhaust the first day's stock.
+  for (const c of themed) {
+    if (chosen.length >= 2) break;
+    if (
+      c.from > s.day &&
+      !references[c.id].scheduled &&
+      !s.owned[c.id] &&
+      !chosen.includes(c) &&
+      s.market[c.id]?.status !== "sold"
     )
-    .sort((a, b) => Math.abs(a.from - s.day) - Math.abs(b.from - s.day));
-  for (const c of eligible) {
-    if (count >= 2) break;
+      chosen.push(c);
+  }
+  for (const c of available) {
+    if (
+      !chosen.includes(c) &&
+      !s.chats[c.id] &&
+      !s.favorites.includes(c.id) &&
+      !s.checks[c.id]
+    )
+      s.market[c.id].status = "expired";
+  }
+  for (const c of chosen) {
     const lot = (s.market[c.id] ??= {
       history: [{ day: s.day, price: c.price }],
     });
     lot.status = "active";
-    lot.featured = s.day;
-    count++;
+    lot.featured = lot.lastShown = s.day;
   }
 }
 export function active(s, c) {
@@ -87,8 +119,13 @@ export function active(s, c) {
 }
 export function updateMarket(s) {
   for (const c of cars) {
-    if (!c.from || s.owned[c.id]) continue;
+    if (!c.from || s.owned[c.id] || s.market[c.id]?.status === "sold") continue;
     if (s.day < c.from) {
+      if (
+        s.market[c.id]?.status === "active" &&
+        (s.chats[c.id] || s.favorites.includes(c.id) || s.checks[c.id])
+      )
+        continue;
       if (s.market[c.id])
         s.market[c.id].status =
           s.market[c.id].featured === s.day ? "active" : "expired";

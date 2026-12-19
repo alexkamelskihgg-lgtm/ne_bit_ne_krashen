@@ -332,3 +332,19 @@ export function stats(s) {
       .sort((a, b) => a.profit - b.profit)[0],
   };
 }
+
+// Do not recognise an asking price or unrealised markup as earned capital.
+export function equity(s) {
+  const debt = s.loan && !s.loan.paid ? s.loan.principal : 0;
+  return (
+    s.cash -
+    debt +
+    sum(
+      s.garage.filter((id) => s.owned[id] && !s.owned[id].sold),
+      (id) => {
+        const { price, repairs } = costs(s, id);
+        return Math.min(price + repairs, valuation(s, id));
+      },
+    )
+  );
+}

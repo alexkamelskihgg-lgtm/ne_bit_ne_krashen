@@ -18,7 +18,11 @@ test("Рынок 30 дней, независимые документы, воз�
   const vins = new Set();
   for (const c of cars) {
     const v = vehicles[c.id];
-    assert.ok(!vins.has(v.vin) && reports[v.vin] && v.issues.length);
+    assert.ok(
+      !vins.has(v.vin) &&
+        reports[v.vin] &&
+        (v.issues.length || ["shest", "gs"].includes(c.id)),
+    );
     vins.add(v.vin);
     if (v.given) assert.ok(reports[v.given]);
     for (const node of Object.values(nodes).filter((n) => n.who === c.id)) {
@@ -50,7 +54,12 @@ test("Рынок 30 дней, независимые документы, воз�
     s = migrate(JSON.parse(JSON.stringify(s)));
   }
   assert.equal(s.owned.lot3.id, "lot3");
-  assert.ok(active(s, cars.at(-1)));
+  assert.ok(
+    active(
+      s,
+      cars.find((c) => c.id === "panda"),
+    ),
+  );
   assert.ok(s.encounters.length >= 9);
   for (const key of ["day", "id"])
     assert.equal(

@@ -246,6 +246,7 @@ export function inspect(s, id, { key, code }, advance) {
           temp: [83, 87, 89, 91, 89],
           fan: "Включение в штатном режиме",
           codes: [],
+          volts: [14.2, 14.1, 14, 13.9, 14],
           conditional: false,
           condition: "Контроль после ремонта",
           rpm: [980, 890, 840, 810, 800],
@@ -327,9 +328,11 @@ export function inspect(s, id, { key, code }, advance) {
       certainty = "Косвенный признак";
       break;
     case "start":
-      text = v.scan.codes.some((c) => c.startsWith("P0302"))
-        ? "Обороты плавают, мотор вздрагивает."
-        : "Запуск с первого раза, холостой ход ровный.";
+      text =
+        v.visual.start ??
+        (v.scan.codes.some((c) => c.startsWith("P0302"))
+          ? "Обороты плавают, мотор вздрагивает."
+          : "Запуск с первого раза, холостой ход ровный.");
       break;
     case "scan":
       f.scan = structuredClone(v.scan);

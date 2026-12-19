@@ -1,12 +1,12 @@
 import { openGroup, members } from "../systems/group.js";
-import { nodes, updateMarket } from "../systems/rotation.js";
+import { cars, nodes, updateMarket } from "../systems/rotation.js";
 import { updateFriends } from "../systems/friends.js";
 import { recoverSales } from "../systems/sales.js";
 import { importExpenses } from "../systems/garage.js";
 import { act, awards } from "../systems/story.js";
 import story from "../data/story.json" with { type: "json" };
 import game from "../data/game.json" with { type: "json" };
-import { syncContacts } from "../systems/contacts.js";
+import { sellerPerson, syncContacts } from "../systems/contacts.js";
 const key = "nebit.campaign";
 export function initial() {
   return {
@@ -131,6 +131,42 @@ export function valid(s) {
   );
 }
 const metaKey = "nebit.meta";
+// v7 already persists flags, queues and contacts. Refresh changed profiles
+// without replaying messages, replacing their IDs or resetting attitudes.
+function refreshCatalog(s) {
+  for (const car of cars.filter((c) =>
+    ["granta", "accord", "camry"].includes(c.id),
+  )) {
+    const p = s.people[car.npc];
+    if (!p) continue;
+    const profile = sellerPerson(car);
+    if (
+      p.name === profile.name &&
+      p.gender === profile.gender &&
+      p.role === profile.role
+    )
+      continue;
+    const patch = {
+      name: profile.name,
+      gender: profile.gender,
+      ...(profile.role && { role: profile.role }),
+    };
+    Object.assign(p, patch);
+    for (const c of Object.values(s.chats))
+      if (c.npc === p.npc && c.person) Object.assign(c.person, patch);
+  }
+  const five = s.owned.five;
+  if (five) {
+    const issue = five.issues.find((i) => i.id === "five-1");
+    if (issue && !issue.methods.includes("scan")) {
+      issue.methods.push("scan");
+      issue.after.scan = true;
+    }
+    if (five.repairs.some((r) => r.issue === "five-1"))
+      (five.after ??= {}).scan = true;
+  }
+  if (!s.intro && !s.finished && !s.ending) updateMarket(s);
+}
 export function migrate(data) {
   if (data?.schemaVersion === 6) {
     const upgraded = { ...data, schemaVersion: 7 };
@@ -155,10 +191,12 @@ export function migrate(data) {
     if (data.schemaVersion === 1) act(upgraded, "start");
     if (!upgraded.finished) updateFriends(upgraded, "load");
     openGroup(upgraded);
+    refreshCatalog(upgraded);
     syncContacts(upgraded);
     return upgraded;
   }
   if (!valid(data)) throw Error();
+  refreshCatalog(data);
   recoverSales(data);
   syncContacts(data);
   return data;

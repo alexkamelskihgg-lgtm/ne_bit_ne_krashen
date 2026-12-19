@@ -5,6 +5,7 @@ import {
   share,
   respond,
 } from "./group.js";
+import { referenceEvents, delivered } from "./references.js";
 import { nodes, cars, active, updateMarket } from "./rotation.js";
 import {
   fairDocument,
@@ -114,6 +115,7 @@ function deliver(s) {
     fairDocument(s, nodes[chat.node].who, item);
     record(s, chat, item);
     receive(s, nodes[chat.node].who, item);
+    delivered(s, chat.node);
     if (chat.node === "trueno.tech") add(s.flags, "tofu");
     const next = nodes[chat.node].then;
     if (!chat.pending.length && next) enter(s, next);
@@ -223,6 +225,7 @@ export function act(s, type, id, value) {
   if (type === "nextDay") encounter(s);
   if (!["read", "tick", "open", "toggle", "contact"].includes(type))
     updateFriends(s, type, id, value);
+  referenceEvents(s, type, id, value);
   updateGroup(s, type, id, before);
   syncContacts(s);
   return true;

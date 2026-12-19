@@ -59,7 +59,7 @@ export function detail(c, on) {
       Кузов: c.body,
       ...(c.color ? { Цвет: c.color } : {}),
       Пробег: num(c.mileage) + " км",
-      Двигатель: c.engine + " л, бензин",
+      Двигатель: c.engine + " л, " + (c.fuel ?? "бензин"),
       Коробка: c.transmission,
     },
   )

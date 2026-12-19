@@ -372,6 +372,106 @@
       "when": {
         "flag": "condensed"
       }
+    },
+    {
+      "id": "power",
+      "title": "Потужность на максимум",
+      "description": "Услышать ответ бортового компьютера.",
+      "icon": "⚡",
+      "secret": true,
+      "when": {
+        "flag": "ref:power"
+      }
+    },
+    {
+      "id": "cook",
+      "title": "Повар спрашивает покупателя",
+      "description": "Получить конкретный ответ о фургоне.",
+      "icon": "🍳",
+      "secret": true,
+      "when": {
+        "flag": "ref:cook"
+      }
+    },
+    {
+      "id": "sockets",
+      "title": "Розетки, кабеля",
+      "description": "Проверить электронику фургона электрика.",
+      "icon": "🔌",
+      "secret": true,
+      "when": {
+        "flag": "ref:sockets"
+      }
+    },
+    {
+      "id": "surprise",
+      "title": "Удивительно, что она вообще едет",
+      "description": "Купить потрёпанную шестёрку.",
+      "icon": "🛞",
+      "secret": true,
+      "when": {
+        "flag": "ref:surprise"
+      }
+    },
+    {
+      "id": "dynasty",
+      "title": "Династия",
+      "description": "Накопить миллион собственного капитала.",
+      "icon": "🏆",
+      "secret": true,
+      "when": {
+        "flag": "ref:dynasty"
+      }
+    },
+    {
+      "id": "solo",
+      "title": "322",
+      "description": "Заключить сделку с 322.",
+      "icon": "🎯",
+      "secret": true,
+      "when": {
+        "flag": "ref:solo"
+      }
+    },
+    {
+      "id": "factory",
+      "title": "Factory New",
+      "description": "Устранить все неисправности машины.",
+      "icon": "✨",
+      "secret": true,
+      "when": {
+        "flag": "ref:factory"
+      }
+    },
+    {
+      "id": "third",
+      "title": "Третий Half-Life",
+      "description": "Узнать срок выхода следующего поколения.",
+      "icon": "⌛",
+      "secret": true,
+      "when": {
+        "flag": "ref:third"
+      }
+    },
+    {
+      "id": "king",
+      "title": "Король без трона",
+      "description": "Обсудить чёрную G35 с Даничем в группе.",
+      "icon": "👑",
+      "secret": true,
+      "when": {
+        "flag": "ref:king"
+      }
+    },
+    {
+      "id": "divine",
+      "title": "Машины от Бога",
+      "description": "Раскрыть 12 разных автомобильных отсылок.",
+      "icon": "🚗",
+      "secret": true,
+      "when": {
+        "flag": "ref:divine"
+      }
     }
   ],
   "endings": {

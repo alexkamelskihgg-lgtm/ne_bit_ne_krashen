@@ -1,6 +1,7 @@
 import { loanInfo } from "./friends.js";
 import {
   car,
+  equity,
   asking,
   purchaseError,
   disclosed,
@@ -227,7 +228,7 @@ export function editor(s, id) {
 export function finances(s) {
   const r = stats(s),
     deal = (d) => (d ? car(d.id).model + " · " + money(d.profit) : "—");
-  return `<section class="business"><h2>Финансы кампании</h2>${loanInfo(s)}${line("Свободные деньги", money(s.cash))}${line("Оценка имущества", money(r.assets))}${line("Куплено / продано", Object.keys(s.owned).length + " / " + r.sales.length)}${line("Все расходы", money(r.expenses))}${line("Выручка", money(r.revenue))}${line("Прибыль по закрытым сделкам", money(r.profit))}${line("Лучшая сделка", deal(r.best))}${line("Самый большой убыток", deal(r.worst))}${line("Завершено ремонтов", r.repairs)}${line("Успешные / сорванные сделки", r.sales.length + " / " + s.failed)}
+  return `<section class="business"><h2>Финансы кампании</h2>${loanInfo(s)}${line("Свободные деньги", money(s.cash))}${line("Собственный капитал", money(equity(s)))}${line("Оценка имущества", money(r.assets))}${line("Куплено / продано", Object.keys(s.owned).length + " / " + r.sales.length)}${line("Все расходы", money(r.expenses))}${line("Выручка", money(r.revenue))}${line("Прибыль по закрытым сделкам", money(r.profit))}${line("Лучшая сделка", deal(r.best))}${line("Самый большой убыток", deal(r.worst))}${line("Завершено ремонтов", r.repairs)}${line("Успешные / сорванные сделки", r.sales.length + " / " + s.failed)}
  <details><summary>Журнал операций · ${s.ledger.length}</summary>${s.ledger
    .slice()
    .reverse()

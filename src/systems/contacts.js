@@ -1,5 +1,6 @@
 import { cars } from "./rotation.js";
-import { profile, phrase } from "./people.js";
+import guests from "../data/guests.json" with { type: "json" };
+import { guestProfile, profile, phrase } from "./people.js";
 import types from "../data/buyers.json" with { type: "json" };
 import friends from "../data/friends.json" with { type: "json" };
 export const ids = {
@@ -13,6 +14,8 @@ export const ids = {
   shar: 8,
 };
 export function sellerPerson(car) {
+  const guest = guests.find((g) => g.npc === car.npc);
+  if (guest) return guestProfile(guest);
   const n = cars.indexOf(car);
   return profile(
     n,

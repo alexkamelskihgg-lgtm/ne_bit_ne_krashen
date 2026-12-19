@@ -1,3 +1,4 @@
+import references from "../data/references.json" with { type: "json" };
 import scenarios from "../data/scenarios.json" with { type: "json" };
 import faults from "../data/faults.json" with { type: "json" };
 import people from "../data/people.json" with { type: "json" };
@@ -88,7 +89,7 @@ function technical(c, fault, market) {
     kei: !!c.kei,
     rare: c.kei || market > 1000000,
     refuses: false,
-    issues: [issue],
+    issues: fault === "clean" ? [] : [issue],
     visual,
     drive,
     scan,
@@ -96,6 +97,17 @@ function technical(c, fault, market) {
     suspension: load ? symptom : "Люфтов при проверке нет.",
     demand: market > 1000000 ? 0.98 : 1.04,
   };
+  const ref = references[id];
+  for (const [key, note] of Object.entries(ref?.details ?? {})) {
+    if (key === "drive") vehicle.drive += " " + note;
+    else visual[key] += " " + note;
+  }
+  if (ref?.electrical) {
+    const { volts, code, condition } = ref.electrical;
+    Object.assign(scan, { volts, codes: [code], condition });
+    issue.methods.push("scan");
+    issue.after.scan = true;
+  }
   const registrations = Array.from(
     { length: c.owners },
     (_, i) => c.year + Math.floor(((2024 - c.year) * i) / (c.owners - 1)),
@@ -122,7 +134,10 @@ function dialogue(c, v, tech, fault, nodes) {
   const options = [];
   nodes[menu] = {
     who: id,
-    messages: [people.sellers[c.npc % 10] + " " + c.model + " в продаже."],
+    messages: [
+      references[id]?.intro ??
+        people.sellers[c.npc % 10] + " " + c.model + " в продаже.",
+    ],
     options,
   };
   function ask(key, text, message, when, effects) {
@@ -191,6 +206,15 @@ function dialogue(c, v, tech, fault, nodes) {
     { flag: "estimate:" + id },
     { price: offer - 5000 },
   );
+  const ref = references[id];
+  if (ref) {
+    const [opening, follow] = ref.dialogue;
+    const when = ref.requires
+      ? { evidence: id + ":" + ref.requires }
+      : { answer: id + ":tech" };
+    ask("detail", ...opening, when);
+    ask("follow", ...follow, { answer: id + ":detail" });
+  }
   if (fault === "taxi")
     ask(
       "rollback",
