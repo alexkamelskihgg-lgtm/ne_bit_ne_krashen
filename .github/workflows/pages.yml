@@ -13,6 +13,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     outputs:
+      image_hashes: ${{ steps.checksum.outputs.images }}
       index_hash: ${{ steps.checksum.outputs.index_hash }}
     steps:
       - uses: actions/checkout@v7
@@ -24,7 +25,10 @@ jobs:
       - run: npm test
       - run: npm run build
       - id: checksum
-        run: echo "index_hash=$(sha256sum dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        run: |
+          cd dist
+          echo "index_hash=$(sha256sum index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "images=$(sha256sum assets/cars/*.webp assets/holdem.webp | base64 -w0)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -44,14 +48,22 @@ jobs:
       - name: Verify live page and assets
         env:
           URL: https://alexkamelskihgg-lgtm.github.io/ne_bit_ne_krashen/
+          IMAGES: ${{ needs.build.outputs.image_hashes }}
           EXPECTED: ${{ needs.build.outputs.index_hash }}
         run: |
           for attempt in {1..18}; do
             if curl -fsSL --max-time 15 "${URL}?v=$GITHUB_SHA" -o index.html &&
                echo "$EXPECTED  index.html" | sha256sum -c -; then
-              for asset in $(grep -oE 'assets/index-[A-Za-z0-9_-]+\.(js|css)' index.html) assets/cars/sera.webp assets/holdem.webp mark.svg; do
+              for asset in $(grep -oE 'assets/index-[A-Za-z0-9_-]+\.(js|css)' index.html) mark.svg; do
                 curl -fsSL --retry 3 --max-time 30 "$URL$asset" -o /dev/null
               done
+              echo "$IMAGES" | base64 -d > images.sha256
+              test -s images.sha256
+              while read -r hash path; do
+                curl -fsSL --retry 3 --max-time 30 "${URL}${path}?v=$GITHUB_SHA" -o image.webp
+                echo "$hash  image.webp" | sha256sum -c -
+                echo "Verified $path"
+              done < images.sha256
               exit 0
             fi
             sleep 5
